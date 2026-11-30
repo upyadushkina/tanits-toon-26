@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Stage 3 · Wish Forge · Tanits Toon 2026</title>
+  <link rel="stylesheet" href="design.css">
+  <style>
+    body.game-page { background: var(--page-bg); }
+
+    .forge-room {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 96px 210px 72px 24px;
+      background: var(--page-bg);
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    .forge-cta-wrap {
+      position: absolute;
+      top: 110px;
+      left: 24px;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      max-width: min(420px, 46vw);
+    }
+    .forge-cta-wrap.hidden { display: none; }
+    .forge-cta-wrap h2 { margin: 0; }
+    .forge-cta-wrap .copy {
+      margin: 0;
+      max-width: 40ch;
+    }
+    .forge-room img.forge-bg {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      object-position: center center;
+      background: none;
+      border: none;
+      pointer-events: none;
+    }
+
+    .object-picker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 8px 0 4px;
+    }
+    .object-picker .pill-btn {
+      min-width: 48px;
+      justify-content: center;
+    }
+    .object-preview-wrap {
+      width: min(220px, 52vw);
+      height: min(220px, 52vw);
+      display: grid;
+      place-items: center;
+      border-radius: 0;
+      overflow: visible;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      position: relative;
+    }
+    .object-preview-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: transparent;
+      border: none;
+    }
+    .object-picker-label {
+      text-align: center;
+      font-size: var(--subhead-size);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--page-text);
+      margin: 0 0 12px;
+    }
+    .color-swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+    .color-swatch {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 2px solid var(--page-text);
+      cursor: pointer;
+      padding: 0;
+      background: var(--swatch);
+    }
+    .color-swatch.active {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .side-form {
+      position: fixed;
+      left: 16px;
+      top: 120px;
+      bottom: 72px;
+      z-index: 43;
+      width: min(420px, 40vw);
+      display: none;
+      overflow: auto;
+      pointer-events: none;
+    }
+    .side-form.open {
+      display: block;
+      pointer-events: auto;
+    }
+    .side-form .panel {
+      width: 100%;
+      max-height: none;
+      margin: 0;
+      background: var(--page-bg);
+      border: 1px solid var(--page-text);
+    }
+
+    .checklist.show { display: flex; }
+    .wizard-mini.show { display: flex; }
+    .gold-btn.show { display: block; }
+
+    @media (max-width: 900px) {
+      .forge-room {
+        padding: 100px 16px 170px;
+      }
+      .forge-cta-wrap {
+        left: 50%;
+        transform: translateX(-50%);
+        align-items: center;
+        text-align: center;
+        max-width: min(420px, 90vw);
+      }
+      .side-form {
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(420px, calc(100vw - 32px));
+      }
+      .checklist { width: min(160px, 36vw); }
+      .wizard-mini { width: min(140px, 32vw); }
+    }
+  </style>
+</head>
+<body class="game-page">
+  <div class="top-left-controls">
+    <button id="back-btn" class="top-btn" type="button">back</button>
+    <button id="restart-btn" class="top-btn" type="button">restart</button>
+    <a class="top-btn" href="design.html">design</a>
+  </div>
+  <div class="top-right-controls">
+    <button id="fullscreen-btn" class="top-btn" type="button">full screen</button>
+    <img class="header-logo" src="hosq_logo.png" alt="hosq">
+  </div>
+
+  <div class="hud">
+    <div class="hud-pill" id="hud-stage">stage: 3 · forge</div>
+    <div class="hud-pill" id="hud-hint">Draft your wish object</div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div class="stage-banner" id="stage-banner">
+    <h2 id="banner-title">Wish Forge</h2>
+    <p id="banner-sub">Craft the object guests take home</p>
+  </div>
+
+  <div class="forge-room" id="forge-room">
+    <div class="forge-cta-wrap" id="forge-cta-wrap">
+      <h2>Wish Forge</h2>
+      <p class="copy">Design the 3D wish object your guests will take home.</p>
+      <button class="pill-btn primary" id="draft-btn" type="button">Draft Your Wish Object</button>
+    </div>
+    <img class="forge-bg" src="assets/stage-3/forge.png" alt="Wish Forge">
+  </div>
+
+  <aside class="checklist show" id="checklist">
+    <h3>Application</h3>
+    <button class="check-item done" type="button" data-check="idea" id="check-idea">
+      <span class="check-box" aria-hidden="true">✓</span>
+      <span>Big Idea</span>
+    </button>
+    <button class="check-item done" type="button" data-check="process" id="check-process">
+      <span class="check-box" aria-hidden="true">✓</span>
+      <span>Process</span>
+    </button>
+    <button class="check-item" type="button" data-check="object" id="check-object">
+      <span class="check-box" aria-hidden="true"></span>
+      <span>Object</span>
+    </button>
+    <button class="gold-btn show" id="gold-btn" type="button" aria-label="Team budget">
+      <img src="assets/stage-2/gold.png" alt="Gold">
+    </button>
+  </aside>
+
+  <div class="budget-popup" id="budget-popup" role="dialog" aria-label="Budget">
+    <button class="budget-close" id="budget-close" type="button" aria-label="Close">×</button>
+    The team budget for the room is 200'000 AMD
+  </div>
+
+  <button class="wizard-mini show" id="wizard-mini" type="button" aria-label="Instructions from Wizard">
+    <img src="assets/stage-2/wizard.png" alt="">
+    <span>Instructions</span>
+  </button>
+
+  <div class="instructions-modal" id="instructions-modal" role="dialog" aria-modal="true">
+    <div class="panel">
+      <button class="instructions-close" id="instructions-close" type="button" aria-label="Close">×</button>
+      <div class="eyebrow">Wizard</div>
+      <h2>Instructions from Wizard</h2>
+      <div class="instructions-body" id="instructions-body"></div>
+    </div>
+  </div>
+
+  <!-- Draft popup -->
+  <div class="side-form" id="form-draft">
+    <div class="panel">
+      <div class="eyebrow">Stage 3 · Wish Forge</div>
+      <h2>What will your 3D wish object look like?</h2>
+      <p class="copy">Scroll through the object samples, pick a color, or describe your own.</p>
+      <div class="error" data-error></div>
+
+      <div class="object-picker">
+        <button class="pill-btn" id="object-prev-btn" type="button" aria-label="Previous object">←</button>
+        <div class="object-preview-wrap" id="object-preview-wrap">
+          <canvas id="object-preview-canvas" width="440" height="440" aria-label="Selected object"></canvas>
+        </div>
+        <button class="pill-btn" id="object-next-btn" type="button" aria-label="Next object">→</button>
+      </div>
+      <p class="object-picker-label" id="object-picker-label">Object 1 / 10</p>
+
+      <div class="section-label">Color</div>
+      <div class="color-swatch-row" id="color-row"></div>
+
+      <div class="field">
+        <label for="wish-prompt">If you don't like the suggested options, leave us the description of you own</label>
+        <textarea id="wish-prompt" data-bind="wishPrompt" placeholder="Describe your own wish object..."></textarea>
+      </div>
+      <div class="actions" style="justify-content:flex-end;margin-top:12px">
+        <button class="pill-btn primary" id="draft-next-btn" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Separate Anything else? popup -->
+  <div class="overlay" id="overlay-extra">
+    <div class="panel">
+      <div class="eyebrow">Almost done</div>
+      <h2>Anything else?</h2>
+      <p class="copy">Technical needs, food, sound, access — whatever we should know.</p>
+      <div class="field">
+        <label for="extra-notes">Anything else?</label>
+        <textarea id="extra-notes" data-bind="extraNotes" placeholder="Technical needs, food, sound..."></textarea>
+      </div>
+      <div class="actions" style="justify-content:space-between;margin-top:12px">
+        <button class="pill-btn" id="extra-back-btn" type="button">Back</button>
+        <button class="pill-btn primary" id="submit-btn" type="button">submit application</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-end">
+    <div class="panel end-panel">
+      <div class="end-emoji" aria-hidden="true">🎉</div>
+      <div class="eyebrow">Tanits Toon 2026</div>
+      <h1>Game is completed 🎉 Thank you for playing!</h1>
+      <p class="copy" id="submit-status">Our team will contact you soon.</p>
+      <div class="actions" style="justify-content:center">
+        <a class="pill-btn" href="stage-1-road.html">play again</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js?v=8"></script>
+  <script>
+  (() => {
+    const S = window.TanitsShared;
+    const SHEETS_WEBAPP_URL = "";
+    const state = S.loadState();
+    const T = S.theme();
+
+    const OBJECTS = [
+      { id: "wish-1", src: "assets/stage-3/wish-1.png", title: "Ring" },
+      { id: "wish-2", src: "assets/stage-3/wish-2.png", title: "Fish" },
+      { id: "wish-3", src: "assets/stage-3/wish-3.png", title: "Flower" },
+      { id: "wish-4", src: "assets/stage-3/wish-4.png", title: "Star" },
+      { id: "wish-5", src: "assets/stage-3/wish-5.png", title: "Heart" },
+      { id: "wish-6", src: "assets/stage-3/wish-6.png", title: "Moon" },
+      { id: "wish-7", src: "assets/stage-3/wish-7.png", title: "Droplet" },
+      { id: "wish-8", src: "assets/stage-3/wish-8.png", title: "Cloud" },
+      { id: "wish-9", src: "assets/stage-3/wish-9.png", title: "Bean" },
+      { id: "wish-10", src: "assets/stage-3/wish-10.png", title: "Hex" }
+    ];
+
+    const COLORS = [
+      { id: "pearl", title: "pearl", color: T.text || "#F3F7EA" },
+      { id: "blush", title: "accent", color: T.accent || "#D05E48" },
+      { id: "field", title: "field", color: T.field || "#9C98BC" },
+      { id: "mint", title: "success", color: T.success || "#37A279" },
+      { id: "sky", title: "blue", color: T.blue || "#A7C1DA" },
+      { id: "honey", title: "honey", color: T.honey || "#E5BFCE" },
+      { id: "gold", title: "gold", color: T.gold || "#DCCD70" },
+      { id: "ink", title: "ink", color: T.bg || "#18152F" }
+    ];
+
+    let objectIndex = Math.max(0, OBJECTS.findIndex((o) => o.id === state.wishSample));
+    if (objectIndex < 0) objectIndex = 0;
+    if (!COLORS.some((c) => c.id === state.palette)) state.palette = COLORS[0].id;
+
+    const previewCanvas = document.getElementById("object-preview-canvas");
+    const previewCtx = previewCanvas.getContext("2d", { willReadFrequently: true });
+    const loadedImgs = {};
+
+    function loadObjectImage(src) {
+      if (loadedImgs[src]) return Promise.resolve(loadedImgs[src]);
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => { loadedImgs[src] = img; resolve(img); };
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function hexToRgb(hex) {
+      const h = String(hex || "#F3F7EA").replace("#", "");
+      const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+      return [
+        parseInt(full.slice(0, 2), 16),
+        parseInt(full.slice(2, 4), 16),
+        parseInt(full.slice(4, 6), 16)
+      ];
+    }
+
+    function paintTinted(img, colorHex) {
+      const w = previewCanvas.width;
+      const h = previewCanvas.height;
+      previewCtx.clearRect(0, 0, w, h);
+      if (!img) return;
+      const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      const dx = (w - dw) / 2;
+      const dy = (h - dh) / 2;
+      previewCtx.drawImage(img, dx, dy, dw, dh);
+      const [tr, tg, tb] = hexToRgb(colorHex);
+      const data = previewCtx.getImageData(0, 0, w, h);
+      const px = data.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const a = px[i + 3];
+        if (a < 8) {
+          px[i] = 0; px[i + 1] = 0; px[i + 2] = 0; px[i + 3] = 0;
+          continue;
+        }
+        // Keep shading via luminance; tint RGB only — never paint transparent bg
+        const lum = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) / 255;
+        px[i] = Math.round(tr * lum);
+        px[i + 1] = Math.round(tg * lum);
+        px[i + 2] = Math.round(tb * lum);
+      }
+      previewCtx.putImageData(data, 0, 0);
+    }
+
+    function currentObject() {
+      return OBJECTS[objectIndex] || OBJECTS[0];
+    }
+
+    function currentColor() {
+      return COLORS.find((c) => c.id === state.palette) || COLORS[0];
+    }
+
+    function refreshObjectPreview() {
+      const obj = currentObject();
+      const color = currentColor();
+      state.wishSample = obj.id;
+      S.saveState(state);
+      document.getElementById("object-picker-label").textContent =
+        obj.title + " · " + (objectIndex + 1) + " / " + OBJECTS.length;
+      const objectCheck = document.getElementById("check-object");
+      objectCheck.classList.add("done");
+      objectCheck.querySelector(".check-box").textContent = "✓";
+      loadObjectImage(obj.src).then((img) => paintTinted(img, color.color));
+    }
+
+    function shiftObject(delta) {
+      objectIndex = (objectIndex + delta + OBJECTS.length) % OBJECTS.length;
+      refreshObjectPreview();
+    }
+
+    function renderColors() {
+      const row = document.getElementById("color-row");
+      row.innerHTML = "";
+      COLORS.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "color-swatch" + (state.palette === c.id ? " active" : "");
+        btn.style.setProperty("--swatch", c.color);
+        btn.title = c.title;
+        btn.setAttribute("aria-label", c.title);
+        btn.addEventListener("click", () => {
+          state.palette = c.id;
+          S.saveState(state);
+          renderColors();
+          refreshObjectPreview();
+        });
+        row.appendChild(btn);
+      });
+    }
+
+    function openDraft() {
+      document.getElementById("forge-cta-wrap").classList.add("hidden");
+      document.getElementById("overlay-extra").classList.remove("open");
+      document.getElementById("form-draft").classList.add("open");
+      S.setBanner("Wish Forge", "Pick an object and color");
+      S.updateHud("3 · draft", "← → object · pick color · continue");
+      refreshObjectPreview();
+    }
+
+    function openExtra() {
+      S.syncStateFromDom(state);
+      S.showError(document.getElementById("form-draft"), "");
+      S.saveState(state);
+      document.getElementById("form-draft").classList.remove("open");
+      document.getElementById("overlay-extra").classList.add("open");
+      S.setBanner("Anything else?", "Optional notes for the hosq team");
+      S.updateHud("3 · notes", "Add notes · submit");
+    }
+
+    function backToDraft() {
+      document.getElementById("overlay-extra").classList.remove("open");
+      document.getElementById("form-draft").classList.add("open");
+      S.setBanner("Wish Forge", "Pick an object and color");
+      S.updateHud("3 · draft", "← → object · pick color · continue");
+    }
+
+    async function submitApplication() {
+      S.syncStateFromDom(state);
+      const obj = currentObject();
+      const color = currentColor();
+      state.wishSample = obj.id;
+      state.wishImage = obj.src;
+      if (!S.escapeText(state.wishPrompt)) {
+        state.wishPrompt = "Selected render: " + obj.title + " · color " + color.title;
+      }
+      S.saveState(state);
+      const payload = {
+        submittedAt: new Date().toISOString(),
+        leadName: state.leadName, leadTelegram: state.leadTelegram,
+        leadEmail: state.leadEmail, leadLinks: state.leadLinks,
+        characterId: state.characterId, members: state.members,
+        developmentStage: state.developmentStage,
+        formatTags: state.formatTags, formatOther: state.formatOther,
+        roomConcept: state.roomConcept, ritualDescription: state.ritualDescription,
+        wishName: state.wishName, wishMood: state.wishMood, wishMeaning: state.wishMeaning,
+        wishSample: state.wishSample, wishPalette: state.palette,
+        wishPrompt: state.wishPrompt, extraNotes: state.extraNotes,
+        wishImage: state.wishImage
+      };
+      S.openOverlay("overlay-end");
+      document.getElementById("form-draft").classList.remove("open");
+      const status = document.getElementById("submit-status");
+      status.textContent = "Our team will contact you soon.";
+      if (!SHEETS_WEBAPP_URL) {
+        try { localStorage.setItem(S.STORAGE_KEY + "-last-submit", JSON.stringify(payload)); } catch (e) {}
+        console.log("Tanits Toon application payload", payload);
+        return;
+      }
+      try {
+        const res = await fetch(SHEETS_WEBAPP_URL, {
+          method: "POST", mode: "cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({ ok: res.ok }));
+        if (!res.ok || data.ok === false) throw new Error(data.error || "Submit failed");
+      } catch (e) {
+        try { localStorage.setItem(S.STORAGE_KEY + "-last-submit", JSON.stringify(payload)); } catch (err) {}
+        console.error(e);
+      }
+    }
+
+    S.bindInputs(state);
+    S.syncInputs(state);
+    renderColors();
+    refreshObjectPreview();
+
+    document.getElementById("draft-btn").addEventListener("click", openDraft);
+    document.getElementById("draft-next-btn").addEventListener("click", openExtra);
+    document.getElementById("extra-back-btn").addEventListener("click", backToDraft);
+    document.getElementById("submit-btn").addEventListener("click", submitApplication);
+    document.getElementById("object-prev-btn").addEventListener("click", () => shiftObject(-1));
+    document.getElementById("object-next-btn").addEventListener("click", () => shiftObject(1));
+
+    document.getElementById("instructions-body").textContent = S.WIZARD_INSTRUCTIONS;
+    document.getElementById("check-object").addEventListener("click", openDraft);
+    document.getElementById("wizard-mini").addEventListener("click", () => {
+      document.getElementById("instructions-body").textContent = S.WIZARD_INSTRUCTIONS;
+      document.getElementById("instructions-modal").classList.add("open");
+    });
+    document.getElementById("instructions-close").addEventListener("click", () => {
+      document.getElementById("instructions-modal").classList.remove("open");
+    });
+    document.getElementById("instructions-modal").addEventListener("click", (e) => {
+      if (e.target.id === "instructions-modal") e.currentTarget.classList.remove("open");
+    });
+
+    const goldBtn = document.getElementById("gold-btn");
+    const budgetPopup = document.getElementById("budget-popup");
+    goldBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const rect = goldBtn.getBoundingClientRect();
+      budgetPopup.style.top = Math.min(window.innerHeight - 120, rect.bottom + 8) + "px";
+      budgetPopup.style.right = Math.max(12, window.innerWidth - rect.right) + "px";
+      budgetPopup.style.left = "auto";
+      budgetPopup.classList.add("open");
+    });
+    document.getElementById("budget-close").addEventListener("click", () => budgetPopup.classList.remove("open"));
+    document.addEventListener("click", (e) => {
+      if (!budgetPopup.contains(e.target) && e.target !== goldBtn && !goldBtn.contains(e.target)) {
+        budgetPopup.classList.remove("open");
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (S.isTyping(e.target)) return;
+      if (!document.getElementById("form-draft").classList.contains("open")) return;
+      if (e.key === "ArrowLeft") shiftObject(-1);
+      if (e.key === "ArrowRight") shiftObject(1);
+    });
+
+    S.wireChrome();
+    S.setBanner("Wish Forge", "Craft the object guests take home");
+    S.updateHud("3 · forge", "Draft your wish object");
+  })();
+  </script>
+</body>
+</html>

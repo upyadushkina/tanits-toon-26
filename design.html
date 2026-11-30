@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tanits Toon 2026 · Design System</title>
+  <link rel="stylesheet" href="design.css">
+</head>
+<body class="design-page">
+  <div class="top-left-controls">
+    <a class="top-btn" href="index.html">hub</a>
+  </div>
+  <div class="top-right-controls">
+    <img class="header-logo" src="hosq_logo.png" alt="hosq">
+  </div>
+
+  <div class="design-wrap">
+    <div class="panel">
+      <div class="eyebrow">Shared design</div>
+      <h1>Tanits Toon design system</h1>
+      <p class="copy">
+        Edit <strong>design.css</strong> for fonts and colors. All three game stages load this file.
+        This page is a visual reference — not part of gameplay.
+      </p>
+      <div class="stage-nav">
+        <a class="stage-card" href="stage-1-road.html"><strong>1 · Road to Jrvezh</strong><span>Welcome, character, team, Santas</span></a>
+        <a class="stage-card" href="stage-2-room.html"><strong>2 · Design Your Room</strong><span>Wizard, room, application questions</span></a>
+        <a class="stage-card" href="stage-3-forge.html"><strong>3 · Wish Forge</strong><span>3D wish object render</span></a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="eyebrow">Typography</div>
+      <h2>Lexend</h2>
+      <p class="copy">Primary UI font via Google Fonts. Weights: 400 / 500 / 700.</p>
+      <h1>Display heading</h1>
+      <h2>Section heading</h2>
+      <p class="copy">Body copy for explainer screens and form helpers.</p>
+      <div class="eyebrow">Eyebrow / stage label</div>
+    </div>
+
+    <div class="panel">
+      <div class="eyebrow">Colors</div>
+      <h2>Palette</h2>
+      <div class="swatch-row" id="swatches"></div>
+      <div class="actions">
+        <button class="pill-btn" type="button">secondary</button>
+        <button class="pill-btn primary" type="button">primary</button>
+        <button class="top-btn" type="button">top btn</button>
+        <button class="chip-btn active" type="button">chip</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="eyebrow">Components</div>
+      <h2>Form sample</h2>
+      <div class="field-grid">
+        <div class="field"><label>Name</label><input type="text" placeholder="Your name"></div>
+        <div class="field"><label>Telegram</label><input type="text" placeholder="@handle"></div>
+      </div>
+      <div class="error show">Example error message</div>
+      <div class="team-chips">
+        <div class="team-chip"><span class="team-dot" style="background:var(--accent)"></span>Lead</div>
+        <div class="team-chip"><span class="team-dot" style="background:var(--blue)"></span>Teammate</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const names = [
+      "--page-bg",
+      "--page-text",
+      "--accent",
+      "--field-bg",
+      "--success",
+      "--blue",
+      "--lavender",
+      "--honey",
+      "--gold",
+      "--ink"
+    ];
+    const css = getComputedStyle(document.documentElement);
+    const root = document.getElementById("swatches");
+    names.forEach((name) => {
+      const hex = (css.getPropertyValue(name) || "").trim() || "—";
+      const el = document.createElement("div");
+      el.className = "swatch";
+      el.innerHTML = '<div class="swatch-color" style="background:' + hex + '"></div><div class="swatch-meta">' + name + '<br>' + hex + '</div>';
+      root.appendChild(el);
+    });
+  </script>
+</body>
+</html>
