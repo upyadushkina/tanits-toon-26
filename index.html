@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tanits Toon 2026 · Room of Wishes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    :root {
+      --page-bg: #3B3033;
+      --page-text: #EAE2D6;
+      --accent: #F4A8B3;
+      --muted: #5C5255;
+      --success: #ADC99E;
+      --blue: #B8D5E7;
+      --lavender: #CCA7CE;
+      --honey: #FFE2C4;
+      --line: rgba(234, 226, 214, 0.14);
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--page-bg); color: var(--page-text);
+      font-family: "Lexend", sans-serif; font-weight: 500;
+    }
+    .top-left-controls, .top-right-controls {
+      position: fixed; top: 16px; z-index: 40;
+      display: flex; align-items: center; gap: 8px; pointer-events: none;
+    }
+    .top-left-controls { left: 16px; }
+    .top-right-controls { right: 16px; }
+    .top-left-controls > *, .top-right-controls > * { pointer-events: auto; }
+    .top-btn {
+      padding: 8px 16px; background: var(--muted); color: var(--page-text);
+      border: none; border-radius: 6px; font-size: 14px; font-weight: 500;
+      font-family: inherit; cursor: pointer; white-space: nowrap;
+    }
+    .top-btn:hover, .top-btn:focus-visible { background: var(--accent); color: var(--muted); outline: none; }
+    .header-logo { height: 30px; width: auto; display: block; object-fit: contain; }
+    .hud {
+      position: fixed; left: 16px; bottom: 16px; z-index: 35;
+      display: flex; flex-wrap: wrap; gap: 8px; max-width: min(720px, calc(100vw - 32px));
+      pointer-events: none;
+    }
+    .hud-pill {
+      padding: 8px 12px; border-radius: 999px; background: rgba(92,82,85,0.92); font-size: 12px;
+    }
+    #game-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+      background: #2c2427; cursor: crosshair;
+    }
+    .hint-bar {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+      z-index: 36; padding: 10px 16px; border-radius: 999px;
+      background: rgba(92,82,85,0.94); font-size: 13px; pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+    .hint-bar.hidden, body:has(.overlay.open) .hint-bar { opacity: 0; }
+    .toast {
+      position: fixed; left: 50%; top: 72px; transform: translateX(-50%) translateY(-8px);
+      z-index: 60; padding: 10px 16px; border-radius: 999px; background: rgba(92,82,85,0.96);
+      font-size: 13px; opacity: 0; pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .overlay {
+      position: fixed; inset: 0; z-index: 50; display: none;
+      align-items: center; justify-content: center; padding: 18px;
+      background: rgba(35, 28, 30, 0.62); backdrop-filter: blur(8px);
+    }
+    .overlay.open { display: flex; }
+    .panel {
+      width: min(720px, 100%); max-height: min(88vh, 900px); overflow: auto;
+      background: rgba(59, 48, 51, 0.96); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 22px; box-shadow: var(--shadow); padding: 22px;
+      animation: rise 220ms ease;
+    }
+    .panel.wide { width: min(980px, 100%); }
+    .panel.forge-panel {
+      background: linear-gradient(180deg, rgba(59,48,51,0.9), rgba(59,48,51,0.97)),
+        url("assets/forge-bg.jpg") center/cover;
+    }
+    .panel.finale-panel {
+      background: linear-gradient(180deg, rgba(59,48,51,0.88), rgba(59,48,51,0.96)),
+        url("assets/kids-quest.jpg") center/cover;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: none; }
+    }
+    .eyebrow {
+      color: var(--accent); font-size: 12px; letter-spacing: 0.14em;
+      text-transform: uppercase; margin-bottom: 10px;
+    }
+    h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.03em; }
+    h1 { font-size: clamp(28px, 5vw, 46px); line-height: 0.98; margin-bottom: 12px; }
+    h2 { font-size: clamp(22px, 3.4vw, 30px); margin-bottom: 8px; }
+    .copy { margin: 0 0 16px; color: rgba(234,226,214,0.88); line-height: 1.55; font-size: 14px; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .field-grid.one { grid-template-columns: 1fr; }
+    .field label { display: block; font-size: 12px; color: rgba(234,226,214,0.72); margin-bottom: 6px; }
+    input, textarea, select {
+      width: 100%; border: none; outline: none; border-radius: 10px;
+      background: var(--muted); color: var(--page-text); font: inherit; padding: 11px 12px;
+    }
+    textarea { min-height: 96px; resize: vertical; }
+    input::placeholder, textarea::placeholder { color: rgba(234,226,214,0.55); }
+    .choice-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; }
+    .choice-card, .chip-btn, .pill-btn {
+      border: none; outline: none; cursor: pointer; font: inherit;
+      color: var(--page-text); background: var(--muted);
+      transition: background 140ms ease, color 140ms ease, transform 140ms ease;
+    }
+    .choice-card { text-align: left; border-radius: 14px; padding: 12px 14px; }
+    .choice-card strong { display: block; margin-bottom: 4px; }
+    .choice-card span { display: block; font-size: 12px; color: rgba(234,226,214,0.72); line-height: 1.4; }
+    .choice-card:hover, .chip-btn:hover, .pill-btn:hover,
+    .choice-card.active, .chip-btn.active, .pill-btn.primary {
+      background: var(--accent); color: var(--muted);
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .chip-btn { border-radius: 999px; padding: 8px 12px; font-size: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+    .pill-btn { border-radius: 999px; padding: 11px 18px; font-size: 14px; }
+    .error {
+      display: none; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px;
+      background: rgba(244,168,179,0.16); color: var(--accent); font-size: 13px;
+    }
+    .error.show { display: block; }
+    .example-shot {
+      width: 100%; border-radius: 16px; margin: 0 0 14px; display: block;
+      object-fit: cover; max-height: 200px; background: rgba(92,82,85,0.4);
+    }
+    .example-caption { margin: -8px 0 14px; font-size: 12px; color: rgba(234,226,214,0.62); }
+    .forge-layout {
+      display: grid; grid-template-columns: minmax(240px, 0.9fr) minmax(280px, 1.1fr);
+      gap: 16px; align-items: start;
+    }
+    .render-stage {
+      border-radius: 18px; overflow: hidden; aspect-ratio: 1; position: relative;
+      display: grid; place-items: center; background-color: #2c2427;
+      background-image:
+        linear-gradient(45deg, rgba(92,82,85,0.55) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(92,82,85,0.55) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(92,82,85,0.55) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(92,82,85,0.55) 75%);
+      background-size: 22px 22px;
+      background-position: 0 0, 0 11px, 11px -11px, -11px 0;
+    }
+    #wish-canvas { width: 100%; height: 100%; display: block; }
+    .zoom-controls { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; z-index: 2; }
+    .zoom-controls .top-btn { width: 36px; height: 36px; padding: 0; border-radius: 8px; }
+    .section-label {
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: rgba(234,226,214,0.55); margin: 4px 0 8px;
+    }
+    .render-caption { margin-top: 8px; font-size: 12px; color: rgba(234,226,214,0.68); line-height: 1.45; }
+    #format-other-wrap { display: none; margin-bottom: 12px; }
+    #format-other-wrap.show { display: block; }
+    .team-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .team-chip {
+      display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px;
+      border-radius: 999px; background: rgba(92,82,85,0.9); font-size: 12px;
+    }
+    .team-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .end-panel { text-align: center; padding: 36px 28px; }
+    .end-panel h1 { max-width: 14ch; margin-left: auto; margin-right: auto; }
+    .end-emoji { font-size: 42px; margin-bottom: 10px; }
+    @media (max-width: 820px) {
+      .field-grid, .forge-layout { grid-template-columns: 1fr; }
+      .hud { bottom: 64px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-left-controls">
+    <button id="restart-btn" class="top-btn" type="button">restart</button>
+  </div>
+  <div class="top-right-controls">
+    <button id="fullscreen-btn" class="top-btn" type="button">full screen</button>
+    <img class="header-logo" src="hosq_logo.png" alt="hosq">
+  </div>
+
+  <canvas id="game-canvas" aria-label="Room of Wishes walkable world"></canvas>
+
+  <div class="hud">
+    <div class="hud-pill" id="hud-stage">stage: entrance</div>
+    <div class="hud-pill" id="hud-hint-mini">←↑↓→ walk · space jump</div>
+    <div class="hud-pill" id="hud-team">team: 1</div>
+  </div>
+  <div class="hint-bar" id="hint-bar">Стрелки — ходьба · Пробел — прыжок · E — действие</div>
+  <div class="toast" id="toast"></div>
+
+  <!-- START -->
+  <div class="overlay open" id="overlay-start">
+    <div class="panel">
+      <div class="eyebrow">Tanits Toon 2026 Open Call</div>
+      <h1>Room of Wishes</h1>
+      <p class="copy">
+        Начни во дворе Antar среди ёлочек, войди в здание и найди свою комнату с белым столом и чёрными занавесками.
+        Управление: стрелки — ходьба, пробел — прыжок, E — действие.
+      </p>
+      <p class="copy">Teams of at least 2. Apply before December 8. Selected teams get a room, budget support, and production help from hosq.</p>
+      <div class="actions">
+        <button class="pill-btn primary" id="start-btn" type="button">войти во двор</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENTRANCE: TEAM -->
+  <div class="overlay" id="overlay-entrance" data-stage="entrance">
+    <div class="panel">
+      <div class="eyebrow">Entrance desk</div>
+      <h2>Who is coming in?</h2>
+      <p class="copy">Register the team lead and add at least one teammate before you enter the rooms.</p>
+      <div class="error" data-error></div>
+      <div class="field-grid">
+        <div class="field"><label for="lead-name">Team lead name</label><input id="lead-name" data-bind="leadName" type="text" placeholder="Name"></div>
+        <div class="field"><label for="lead-phone">Telephone</label><input id="lead-phone" data-bind="leadPhone" type="tel" placeholder="+374 ..."></div>
+        <div class="field"><label for="lead-telegram">Telegram</label><input id="lead-telegram" data-bind="leadTelegram" type="text" placeholder="@handle or link"></div>
+        <div class="field"><label for="lead-links">Portfolio / links</label><input id="lead-links" data-bind="leadLinks" type="text" placeholder="https://..."></div>
+      </div>
+      <div class="team-chips" id="team-preview"></div>
+      <div class="field-grid">
+        <div class="field"><label for="member-name">Teammate name</label><input id="member-name" type="text" placeholder="Name"></div>
+        <div class="field"><label for="member-telegram">Telegram</label><input id="member-telegram" type="text" placeholder="@handle"></div>
+      </div>
+      <div class="actions" style="justify-content:space-between">
+        <button class="pill-btn" id="add-member-btn" type="button">add member</button>
+        <button class="pill-btn primary stage-complete" type="button">enter hallway</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECT -->
+  <div class="overlay" id="overlay-project" data-stage="project">
+    <div class="panel">
+      <div class="eyebrow">Your 5×5 room</div>
+      <h2>Project idea at the table</h2>
+      <p class="copy">You are inside the curtained room. The white table is ready — describe what will happen here.</p>
+      <img class="example-shot" src="assets/room-table.png" alt="Curtained room with white table">
+      <p class="example-caption">Your room: black curtains around, one white table in the center.</p>
+      <div class="error" data-error></div>
+      <div class="section-label">How developed is your idea?</div>
+      <div class="choice-grid" id="development-stage"></div>
+      <div class="field-grid one">
+        <div class="field">
+          <label for="project-description">Short description of your idea</label>
+          <textarea id="project-description" data-bind="projectDescription" placeholder="Direction, atmosphere, guest experience..."></textarea>
+        </div>
+      </div>
+      <div class="actions"><button class="pill-btn primary stage-complete" type="button">stay in the room</button></div>
+    </div>
+  </div>
+
+  <!-- ROOM / RITUAL -->
+  <div class="overlay" id="overlay-room" data-stage="room">
+    <div class="panel">
+      <div class="eyebrow">Audience arrives</div>
+      <h2>Room & ritual</h2>
+      <p class="copy">Guests have entered your curtained space. Tell us how the room works and what ritual unlocks the wish.</p>
+      <img class="example-shot" src="assets/room-decorated.jpg" alt="Decorated room with lights">
+      <p class="example-caption">Imagine the room dressed for guests — curtains, table, light.</p>
+      <div class="error" data-error></div>
+      <div class="section-label">Creative form · multi-select</div>
+      <div class="chip-row" id="format-tags"></div>
+      <div id="format-other-wrap">
+        <div class="field"><label for="format-other">Other — describe</label><input id="format-other" data-bind="formatOther" type="text" placeholder="Your own form..."></div>
+      </div>
+      <div class="field-grid one">
+        <div class="field"><label for="room-concept">Room concept</label><textarea id="room-concept" data-bind="roomConcept" placeholder="Atmosphere, table function, guest path..."></textarea></div>
+        <div class="field"><label for="ritual-description">Ritual / guest interaction</label><textarea id="ritual-description" data-bind="ritualDescription" placeholder="What must a guest do to receive the wish?"></textarea></div>
+      </div>
+      <div class="actions"><button class="pill-btn primary stage-complete" type="button">look at the table</button></div>
+    </div>
+  </div>
+
+  <!-- WISH NAME -->
+  <div class="overlay" id="overlay-wish" data-stage="wish">
+    <div class="panel">
+      <div class="eyebrow">Wish table · zoom</div>
+      <h2>Name your wish</h2>
+      <p class="copy">The camera moves in on the table. Small example talismans rest there — invent the wish your object will carry.</p>
+      <img class="example-shot" src="assets/wish-necklace.png" alt="Wish beads on a necklace">
+      <p class="example-caption">Example: different 3D wish items collected on one cord.</p>
+      <div class="error" data-error></div>
+      <div class="field-grid">
+        <div class="field"><label for="wish-name">Wish title</label><input id="wish-name" data-bind="wishName" type="text" placeholder="Let Go / Speak / Hear"></div>
+        <div class="field">
+          <label for="wish-mood">Wish mood</label>
+          <select id="wish-mood" data-bind="wishMood">
+            <option value="gentle">gentle</option>
+            <option value="chaotic">chaotic</option>
+            <option value="ritualistic">ritualistic</option>
+            <option value="playful">playful</option>
+            <option value="healing">healing</option>
+            <option value="mischievous">mischievous</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-grid one">
+        <div class="field"><label for="wish-meaning">What does this wish mean for guests?</label><textarea id="wish-meaning" data-bind="wishMeaning" placeholder="The emotional invitation of the wish..."></textarea></div>
+      </div>
+      <div class="actions"><button class="pill-btn primary stage-complete" type="button">go to the forge</button></div>
+    </div>
+  </div>
+
+  <!-- FORGE -->
+  <div class="overlay" id="overlay-forge" data-stage="forge">
+    <div class="panel wide forge-panel">
+      <div class="eyebrow">Wish forge</div>
+      <h2>Craft your wish object</h2>
+      <p class="copy">You reached the forge. Shape a full 3D talisman with one empty through-hole and a transparent draft render.</p>
+      <div class="error" data-error></div>
+      <div class="forge-layout">
+        <div>
+          <div class="render-stage">
+            <canvas id="wish-canvas" width="640" height="640" aria-label="Wish draft render"></canvas>
+            <div class="zoom-controls">
+              <button id="wish-zoom-out" class="top-btn" type="button" aria-label="Zoom out">−</button>
+              <button id="wish-zoom-in" class="top-btn" type="button" aria-label="Zoom in">+</button>
+            </div>
+          </div>
+          <div class="render-caption">Full object · one empty hole · transparent background</div>
+        </div>
+        <div>
+          <div class="section-label">Preset</div><div class="chip-row" id="preset-row"></div>
+          <div class="section-label">Shape</div><div class="chip-row" id="shape-row"></div>
+          <div class="section-label">Color</div><div class="chip-row" id="color-row"></div>
+          <div class="field">
+            <label for="wish-prompt">Prompt for later 3D production</label>
+            <textarea id="wish-prompt" data-bind="wishPrompt" placeholder="Describe the final 3D object..."></textarea>
+          </div>
+          <div class="actions" style="justify-content:space-between;margin-top:12px">
+            <button class="pill-btn" id="reroll-wish-btn" type="button">reroll draft</button>
+            <button class="pill-btn primary stage-complete" type="button">keep this wish</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINALE -->
+  <div class="overlay" id="overlay-finale" data-stage="finale">
+    <div class="panel finale-panel">
+      <div class="eyebrow">Final stretch</div>
+      <h2>Kids quest & extras</h2>
+      <p class="copy">Before you leave the building — would children be welcome near your room for the hosq kids quest?</p>
+      <img class="example-shot" src="assets/kids-quest.jpg" alt="Kids exploring the event">
+      <div class="error" data-error></div>
+      <div class="choice-grid" id="kids-choice"></div>
+      <div class="field-grid one">
+        <div class="field"><label for="extra-notes">Anything else?</label><textarea id="extra-notes" data-bind="extraNotes" placeholder="Technical needs, food, sound, constraints..."></textarea></div>
+      </div>
+      <div class="actions"><button class="pill-btn primary" id="submit-btn" type="button">submit application</button></div>
+    </div>
+  </div>
+
+  <!-- END -->
+  <div class="overlay" id="overlay-end">
+    <div class="panel end-panel">
+      <div class="end-emoji" aria-hidden="true">🎉</div>
+      <div class="eyebrow">Tanits Toon 2026</div>
+      <h1>Game is completed 🎉 Thank you for playing!</h1>
+      <p class="copy">Our team will contact you soon.</p>
+      <p class="copy" id="submit-status">Your answers are being saved for review.</p>
+      <div class="actions" style="justify-content:center">
+        <button class="pill-btn" id="play-again-btn" type="button">play again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const SHEETS_WEBAPP_URL = "";
+    const STORAGE_KEY = "tanits-toon-walk-v1";
+    const TEAM_COLORS = ["#F4A8B3", "#B8D5E7", "#ADC99E", "#CCA7CE", "#FFE2C4", "#E6C98A"];
+
+    const DEVELOPMENT = [
+      { id: "initial", title: "Initial idea", detail: "We only have a rough idea or sketch" },
+      { id: "concept", title: "Concept developed", detail: "Clear concept, some details still open" },
+      { id: "full", title: "Fully developed", detail: "Planned out and ready to bring to life" }
+    ];
+    const FORMATS = ["installation", "performance", "happening", "concert", "interactive", "flash mob", "other"];
+    const KIDS = [
+      { id: "yes", title: "Yes, absolutely!", detail: "Children can approach and collect clues" },
+      { id: "limited", title: "Yes, but with some limitations", detail: "Possible, with boundaries" },
+      { id: "no", title: "No, I'd prefer not to participate", detail: "Please skip our room for the kids quest" }
+    ];
+    const PRESETS = [
+      { id: "porcelain", title: "Porcelain", shape: "flower", palette: "pearl" },
+      { id: "blush", title: "Blush bead", shape: "sphere", palette: "blush" },
+      { id: "mint", title: "Mint charm", shape: "cylinder", palette: "mint" },
+      { id: "sky", title: "Sky orb", shape: "sphere", palette: "sky" },
+      { id: "ritual", title: "Ritual ring", shape: "torus", palette: "lilac" },
+      { id: "honey", title: "Honey crystal", shape: "octahedron", palette: "honey" }
+    ];
+    const SHAPES = [
+      { id: "flower", title: "flower" }, { id: "cube", title: "cube" }, { id: "sphere", title: "sphere" },
+      { id: "torus", title: "torus" }, { id: "cylinder", title: "cylinder" }, { id: "octahedron", title: "octahedron" },
+      { id: "organic", title: "organic" }, { id: "disc", title: "disc" }
+    ];
+    const PALETTES = [
+      { id: "pearl", title: "pearl", color: "#EAE2D6" },
+      { id: "blush", title: "blush", color: "#F4A8B3" },
+      { id: "rose", title: "rose", color: "#F3D0DF" },
+      { id: "lilac", title: "lilac", color: "#CCA7CE" },
+      { id: "mint", title: "mint", color: "#ADC99E" },
+      { id: "sky", title: "sky", color: "#B8D5E7" },
+      { id: "honey", title: "honey", color: "#FFE2C4" },
+      { id: "gold", title: "gold", color: "#E6C98A" },
+      { id: "stone", title: "stone", color: "#5C5255" },
+      { id: "ink", title: "ink", color: "#3B3033" }
+    ];
+
+    // World = Antar plan pixels (1938×978)
+    const TILE = 48;
+    const WORLD = {
+      w: 1938,
+      h: 978,
+      backyard: { x: 40, y: 180, w: 320, h: 620 },
+      entranceDoor: { x: 360, y: 430, w: 70, h: 130 },
+      room: { x: 720, y: 300, w: 170, h: 170 },
+      table: { x: 780, y: 360, w: 50, h: 40 },
+      desk: { x: 500, y: 400, w: 110, h: 55 },
+      forge: { x: 1680, y: 720, w: 180, h: 140 },
+      kids: { x: 1680, y: 120, w: 180, h: 150 }
+    };
+
+    const JUMP_V = -420;
+    const GRAVITY = 1400;
+    const MOVE_SPEED = 220;
+
+    const STAGES = [
+      { id: "entrance", label: "entrance", overlay: "overlay-entrance", hint: "Подойди к стойке регистрации · E" },
+      { id: "project", label: "project room", overlay: "overlay-project", hint: "Войди в комнату с занавесками и подойди к белому столу · E" },
+      { id: "room", label: "audience", overlay: "overlay-room", hint: "Ждём гостей…" },
+      { id: "wish", label: "wish table", overlay: "overlay-wish", hint: "Смотрим wish-объекты на столе" },
+      { id: "forge", label: "forge", overlay: "overlay-forge", hint: "Иди к зоне wish forge справа · E" },
+      { id: "finale", label: "finale", overlay: "overlay-finale", hint: "Загляни в kids room · E" }
+    ];
+
+    const state = {
+      leadName: "", leadPhone: "", leadTelegram: "", leadLinks: "",
+      members: [],
+      developmentStage: "concept",
+      projectDescription: "",
+      wishName: "", wishMood: "gentle", wishMeaning: "",
+      formatTags: ["interactive"], formatOther: "",
+      roomConcept: "", ritualDescription: "",
+      preset: "porcelain", shape: "flower", palette: "pearl",
+      wishPrompt: "", kidsQuest: "yes", extraNotes: "",
+      wishImage: "", wishZoom: 1
+    };
+
+    const game = {
+      mode: "title", // title | play | paused | ended | audience | zoom
+      stage: 0,
+      player: { x: 160, y: 520, vx: 0, vy: 0, z: 0, vz: 0, grounded: true, facing: 1, walk: 0 },
+      keys: {},
+      camera: { x: 160, y: 520, zoom: 1.1, targetZoom: 1.1 },
+      audience: [],
+      audienceTimer: 0,
+      interactPulse: 0,
+      followers: [],
+      beads: [],
+      trees: [],
+      mapImg: null,
+      mapReady: false,
+      anim: 0
+    };
+
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    let W = 0, H = 0, dpr = 1, lastTs = 0;
+
+    const walls = [];
+    function addWall(x, y, w, h) { walls.push({ x, y, w, h }); }
+    function buildWalls() {
+      walls.length = 0;
+      // Soft outer bounds of the plan
+      addWall(-40, -40, WORLD.w + 80, 40);
+      addWall(-40, WORLD.h, WORLD.w + 80, 40);
+      addWall(-40, -40, 40, WORLD.h + 80);
+      addWall(WORLD.w, -40, 40, WORLD.h + 80);
+      // Curtain room walls with doorway on the west side
+      const R = WORLD.room;
+      addWall(R.x, R.y, R.w, 18);
+      addWall(R.x, R.y + R.h - 18, R.w, 18);
+      addWall(R.x + R.w - 18, R.y, 18, R.h);
+      addWall(R.x, R.y, 18, 55);
+      addWall(R.x, R.y + R.h - 55, 18, 55);
+      // Table solid
+      addWall(WORLD.table.x, WORLD.table.y, WORLD.table.w, WORLD.table.h);
+      // Desk solid
+      addWall(WORLD.desk.x, WORLD.desk.y, WORLD.desk.w, WORLD.desk.h);
+    }
+
+    function buildTrees() {
+      game.trees = [
+        { x: 90, y: 340, r: 28 },
+        { x: 170, y: 420, r: 30 },
+        { x: 250, y: 360, r: 26 },
+        { x: 120, y: 520, r: 32 },
+        { x: 220, y: 560, r: 28 },
+        { x: 300, y: 480, r: 30 },
+        { x: 80, y: 640, r: 26 },
+        { x: 190, y: 680, r: 30 }
+      ];
+    }
+
+    function loadMapImage() {
+      const img = new Image();
+      img.onload = () => { game.mapImg = img; game.mapReady = true; };
+      img.onerror = () => { game.mapReady = false; };
+      img.src = "assets/antar-plan.png";
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    function escapeText(v) { return String(v == null ? "" : v).trim(); }
+    function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        Object.assign(state, saved);
+        if (!Array.isArray(state.members)) state.members = [];
+        if (!Array.isArray(state.formatTags)) state.formatTags = ["interactive"];
+        if (!PALETTES.some((p) => p.id === state.palette)) state.palette = "pearl";
+      } catch (e) {}
+    }
+    function syncInputs() {
+      document.querySelectorAll("[data-bind]").forEach((el) => {
+        const key = el.getAttribute("data-bind");
+        if (key in state) el.value = state[key] || "";
+      });
+    }
+    function bindInputs() {
+      document.querySelectorAll("[data-bind]").forEach((el) => {
+        el.addEventListener("input", () => {
+          state[el.getAttribute("data-bind")] = el.value;
+          saveLocal();
+        });
+      });
+    }
+    function syncStateFromDom() {
+      document.querySelectorAll("[data-bind]").forEach((el) => {
+        const key = el.getAttribute("data-bind");
+        if (key in state) state[key] = el.value;
+      });
+    }
+    function openOverlay(id) {
+      document.querySelectorAll(".overlay").forEach((o) => o.classList.remove("open"));
+      const el = document.getElementById(id);
+      if (el) el.classList.add("open");
+    }
+    function closeOverlays() {
+      document.querySelectorAll(".overlay").forEach((o) => o.classList.remove("open"));
+    }
+    function showError(overlay, msg) {
+      const box = overlay.querySelector("[data-error]");
+      if (!box) return;
+      box.textContent = msg || "";
+      box.classList.toggle("show", !!msg);
+    }
+    function setHint(text) {
+      document.getElementById("hint-bar").textContent = text;
+      document.getElementById("hint-bar").classList.remove("hidden");
+      document.getElementById("hud-hint-mini").textContent = text.length > 42 ? text.slice(0, 40) + "…" : text;
+    }
+    function updateHud() {
+      const st = STAGES[game.stage] || STAGES[STAGES.length - 1];
+      document.getElementById("hud-stage").textContent = "stage: " + st.label;
+      document.getElementById("hud-team").textContent = "team: " + Math.max(1, 1 + state.members.length);
+    }
+
+    function buildChoices(containerId, items, stateKey) {
+      const root = document.getElementById(containerId);
+      root.innerHTML = "";
+      items.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-card" + (state[stateKey] === item.id ? " active" : "");
+        btn.innerHTML = "<strong>" + item.title + "</strong><span>" + item.detail + "</span>";
+        btn.addEventListener("click", () => {
+          state[stateKey] = item.id;
+          saveLocal();
+          root.querySelectorAll(".choice-card").forEach((c) => c.classList.remove("active"));
+          btn.classList.add("active");
+        });
+        root.appendChild(btn);
+      });
+    }
+    function buildChips(containerId, items, stateKey, onPick) {
+      const root = document.getElementById(containerId);
+      root.innerHTML = "";
+      items.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip-btn" + (state[stateKey] === item.id ? " active" : "");
+        btn.textContent = item.title;
+        if (item.color) btn.style.boxShadow = "inset 0 0 0 2px " + item.color;
+        btn.addEventListener("click", () => {
+          state[stateKey] = item.id;
+          saveLocal();
+          root.querySelectorAll(".chip-btn").forEach((c) => c.classList.remove("active"));
+          btn.classList.add("active");
+          if (onPick) onPick();
+        });
+        root.appendChild(btn);
+      });
+    }
+    function syncFormatOtherVisibility() {
+      const wrap = document.getElementById("format-other-wrap");
+      const show = state.formatTags.includes("other");
+      wrap.classList.toggle("show", show);
+      if (!show) {
+        state.formatOther = "";
+        const input = document.getElementById("format-other");
+        if (input) input.value = "";
+      }
+    }
+    function buildFormatTags() {
+      const root = document.getElementById("format-tags");
+      root.innerHTML = "";
+      FORMATS.forEach((tag) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip-btn" + (state.formatTags.includes(tag) ? " active" : "");
+        btn.textContent = tag;
+        btn.addEventListener("click", () => {
+          const selected = state.formatTags.includes(tag);
+          if (selected) {
+            if (state.formatTags.length === 1) return;
+            state.formatTags = state.formatTags.filter((t) => t !== tag);
+          } else state.formatTags = state.formatTags.concat(tag);
+          saveLocal();
+          buildFormatTags();
+        });
+        root.appendChild(btn);
+      });
+      syncFormatOtherVisibility();
+    }
+    function formatTagsLabel() {
+      return state.formatTags.map((tag) => tag === "other" && escapeText(state.formatOther) ? "other: " + escapeText(state.formatOther) : tag).join(", ");
+    }
+    function renderTeamPreview() {
+      const root = document.getElementById("team-preview");
+      root.innerHTML = "";
+      const all = [{ name: state.leadName || "You (lead)", telegram: state.leadTelegram || "" }].concat(state.members);
+      all.forEach((m, i) => {
+        const chip = document.createElement("div");
+        chip.className = "team-chip";
+        chip.innerHTML = '<span class="team-dot" style="background:' + TEAM_COLORS[i % TEAM_COLORS.length] + '"></span>' +
+          escapeText(m.name) + (m.telegram ? " · " + escapeText(m.telegram) : "");
+        root.appendChild(chip);
+      });
+      updateHud();
+    }
+
+    function maybeAutoPrompt(force) {
+      if (!force && escapeText(state.wishPrompt)) return;
+      const shape = SHAPES.find((s) => s.id === state.shape);
+      const palette = PALETTES.find((p) => p.id === state.palette);
+      const parts = [
+        "A collectible wish talisman for Tanits Toon 2026",
+        shape.title + " form",
+        palette.title + " matte material",
+        "soft product lighting",
+        "empty central through-hole for a cord",
+        state.wishMood + " mood"
+      ];
+      if (escapeText(state.wishName)) parts.push('inspired by "' + escapeText(state.wishName) + '"');
+      state.wishPrompt = parts.join(", ");
+      const el = document.getElementById("wish-prompt");
+      if (el) el.value = state.wishPrompt;
+      saveLocal();
+    }
+
+    // --- Wish 3D ---
+    const wish = { renderer: null, scene: null, camera: null, mesh: null, group: null, baseCamZ: 2.35, ready: false };
+    function holePath(radius) {
+      const hole = new THREE.Path();
+      hole.absarc(0, 0, radius, 0, Math.PI * 2, true);
+      return hole;
+    }
+    function extrudeWithHole(shape, depth, bevel) {
+      shape.holes.push(holePath(0.12));
+      return new THREE.ExtrudeGeometry(shape, {
+        depth, bevelEnabled: !!bevel, bevelThickness: bevel ? 0.08 : 0,
+        bevelSize: bevel ? 0.08 : 0, bevelSegments: 4, curveSegments: 48
+      });
+    }
+    function createGeometry(shapeId) {
+      if (shapeId === "torus") return new THREE.TorusGeometry(0.52, 0.22, 48, 96);
+      if (shapeId === "cube") {
+        const shape = new THREE.Shape();
+        shape.moveTo(-0.48, -0.48); shape.lineTo(0.48, -0.48); shape.lineTo(0.48, 0.48); shape.lineTo(-0.48, 0.48); shape.lineTo(-0.48, -0.48);
+        return extrudeWithHole(shape, 0.72, true);
+      }
+      if (shapeId === "cylinder" || shapeId === "disc" || shapeId === "sphere") {
+        const shape = new THREE.Shape();
+        const r = shapeId === "disc" ? 0.7 : 0.58;
+        shape.absarc(0, 0, r, 0, Math.PI * 2, false);
+        const depth = shapeId === "disc" ? 0.22 : (shapeId === "sphere" ? 0.7 : 0.95);
+        return extrudeWithHole(shape, depth, shapeId !== "cylinder");
+      }
+      if (shapeId === "octahedron") {
+        const shape = new THREE.Shape();
+        shape.moveTo(0, -0.7); shape.lineTo(0.55, 0); shape.lineTo(0, 0.7); shape.lineTo(-0.55, 0); shape.lineTo(0, -0.7);
+        return extrudeWithHole(shape, 0.55, true);
+      }
+      if (shapeId === "organic") {
+        const shape = new THREE.Shape();
+        const pts = [];
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          const r = 0.58 + 0.08 * Math.sin(a * 3) + 0.05 * Math.cos(a * 5);
+          pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r));
+        }
+        shape.setFromPoints(pts);
+        return extrudeWithHole(shape, 0.62, true);
+      }
+      const shape = new THREE.Shape();
+      for (let i = 0; i <= 60; i++) {
+        const t = (i / 60) * Math.PI * 2;
+        const wave = 0.42 + 0.22 * Math.pow(Math.abs(Math.cos(t * 2.5)), 0.7);
+        const x = Math.cos(t) * wave, y = Math.sin(t) * wave;
+        if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+      }
+      return extrudeWithHole(shape, 0.48, true);
+    }
+    function initWishRenderer() {
+      const c = document.getElementById("wish-canvas");
+      wish.renderer = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true });
+      wish.renderer.setClearColor(0x000000, 0);
+      wish.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      wish.renderer.outputColorSpace = THREE.SRGBColorSpace;
+      wish.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      wish.renderer.toneMappingExposure = 1.15;
+      wish.scene = new THREE.Scene();
+      wish.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+      wish.baseCamZ = 2.35;
+      wish.camera.position.set(0.9, 0.55, wish.baseCamZ);
+      wish.camera.lookAt(0, 0.02, 0);
+      wish.scene.add(new THREE.HemisphereLight(0xfff5ef, 0x3b3033, 1.15));
+      const key = new THREE.DirectionalLight(0xffffff, 1.35); key.position.set(2.4, 3.2, 2.1); wish.scene.add(key);
+      const fill = new THREE.DirectionalLight(0xb8d5e7, 0.55); fill.position.set(-2.2, 1.2, 1.5); wish.scene.add(fill);
+      wish.group = new THREE.Group();
+      wish.scene.add(wish.group);
+      wish.ready = true;
+      rebuildWishMesh();
+    }
+    function applyWishZoom() {
+      if (!wish.camera) return;
+      const z = wish.baseCamZ / Math.max(0.55, Math.min(2.4, state.wishZoom || 1));
+      wish.camera.position.set(0.9 * (z / wish.baseCamZ), 0.55 * (z / wish.baseCamZ), z);
+      wish.camera.lookAt(0, 0.02, 0);
+    }
+    function rebuildWishMesh() {
+      if (!wish.ready) return;
+      while (wish.group.children.length) {
+        const child = wish.group.children.pop();
+        child.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+            else obj.material.dispose();
+          }
+        });
+      }
+      const palette = PALETTES.find((p) => p.id === state.palette) || PALETTES[0];
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(palette.color), roughness: 0.48, metalness: 0.04,
+        clearcoat: 0.28, clearcoatRoughness: 0.4, sheen: 0.12, sheenRoughness: 0.7,
+        sheenColor: new THREE.Color(palette.color), reflectivity: 0.18, side: THREE.DoubleSide
+      });
+      const geo = createGeometry(state.shape);
+      geo.computeBoundingBox();
+      const center = new THREE.Vector3();
+      geo.boundingBox.getCenter(center);
+      geo.translate(-center.x, -center.y, -center.z);
+      const object = new THREE.Mesh(geo, mat);
+      const wrap = new THREE.Group();
+      wrap.add(object);
+      wrap.rotation.x = 0.35; wrap.rotation.y = -0.85;
+      wish.group.add(wrap);
+      wish.mesh = wrap;
+      applyWishZoom();
+      maybeAutoPrompt(false);
+      renderWishFrame();
+    }
+    function renderWishFrame() {
+      if (!wish.ready) return;
+      const c = document.getElementById("wish-canvas");
+      const size = Math.max(280, Math.floor(c.clientWidth || 640));
+      wish.renderer.setSize(size, size, false);
+      wish.camera.aspect = 1;
+      wish.camera.updateProjectionMatrix();
+      if (wish.mesh) wish.mesh.rotation.y += 0.004;
+      wish.renderer.render(wish.scene, wish.camera);
+    }
+    function captureWishImage() {
+      if (!wish.ready) return "";
+      try {
+        wish.renderer.setSize(320, 320, false);
+        wish.camera.aspect = 1; wish.camera.updateProjectionMatrix();
+        wish.renderer.render(wish.scene, wish.camera);
+        const data = document.getElementById("wish-canvas").toDataURL("image/png");
+        renderWishFrame();
+        return data;
+      } catch (e) { return ""; }
+    }
+    function rebuildWishChips() {
+      buildChips("preset-row", PRESETS, "preset", () => {
+        const p = PRESETS.find((x) => x.id === state.preset);
+        if (!p) return;
+        state.shape = p.shape; state.palette = p.palette;
+        rebuildWishChips(); maybeAutoPrompt(true); rebuildWishMesh();
+      });
+      buildChips("shape-row", SHAPES, "shape", () => { maybeAutoPrompt(true); rebuildWishMesh(); });
+      buildChips("color-row", PALETTES, "palette", () => { maybeAutoPrompt(true); rebuildWishMesh(); });
+    }
+
+    function validateStage(id) {
+      if (id === "entrance") {
+        if (!escapeText(state.leadName)) return "Enter the team lead name.";
+        if (!escapeText(state.leadPhone) && !escapeText(state.leadTelegram)) return "Add a phone or Telegram.";
+        if (state.members.length < 1) return "Add at least one teammate.";
+      }
+      if (id === "project" && !escapeText(state.projectDescription)) return "Describe your project idea.";
+      if (id === "room") {
+        if (!state.formatTags.length) return "Pick at least one creative form.";
+        if (state.formatTags.includes("other") && !escapeText(state.formatOther)) return "Describe your other form.";
+        if (!escapeText(state.roomConcept)) return "Describe the room concept.";
+        if (!escapeText(state.ritualDescription)) return "Describe the ritual.";
+      }
+      if (id === "wish") {
+        if (!escapeText(state.wishName)) return "Give your wish a title.";
+        if (!escapeText(state.wishMeaning)) return "Explain what the wish means.";
+      }
+      if (id === "forge") {
+        maybeAutoPrompt(true);
+        state.wishImage = captureWishImage();
+        if (!escapeText(state.wishPrompt)) return "Add a prompt for the wish object.";
+      }
+      if (id === "finale" && !state.kidsQuest) return "Choose a kids-quest option.";
+      return "";
+    }
+
+    async function submitApplication() {
+      const overlay = document.getElementById("overlay-finale");
+      syncStateFromDom();
+      const err = validateStage("finale");
+      showError(overlay, err);
+      if (err) return;
+      state.wishImage = state.wishImage || captureWishImage();
+      saveLocal();
+      const payload = {
+        leadName: state.leadName, leadPhone: state.leadPhone, leadTelegram: state.leadTelegram, leadLinks: state.leadLinks,
+        teamMembers: state.members.map((m) => m.name + (m.telegram ? " — " + m.telegram : "")).join("\n"),
+        developmentStage: state.developmentStage, projectDescription: state.projectDescription,
+        wishName: state.wishName, wishMood: state.wishMood, wishMeaning: state.wishMeaning,
+        formatTags: formatTagsLabel(), roomConcept: state.roomConcept, ritualDescription: state.ritualDescription,
+        wishPreset: state.preset, wishShape: state.shape, wishPalette: state.palette, wishPrompt: state.wishPrompt,
+        kidsQuest: state.kidsQuest, extraNotes: state.extraNotes, wishImage: state.wishImage
+      };
+      openOverlay("overlay-end");
+      game.mode = "ended";
+      const status = document.getElementById("submit-status");
+      if (!SHEETS_WEBAPP_URL) {
+        try { localStorage.setItem(STORAGE_KEY + "-last-submit", JSON.stringify(payload)); } catch (e) {}
+        status.textContent = "Saved locally. Deploy sheets-bridge.gs and paste the Web App URL into SHEETS_WEBAPP_URL.";
+        console.log("Tanits Toon application payload", payload);
+        return;
+      }
+      status.textContent = "Sending your application…";
+      try {
+        const res = await fetch(SHEETS_WEBAPP_URL, {
+          method: "POST", mode: "cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({ ok: res.ok }));
+        if (!res.ok || data.ok === false) throw new Error(data.error || "Submit failed");
+        status.textContent = "Application received. Our team will contact you soon.";
+      } catch (e) {
+        try { localStorage.setItem(STORAGE_KEY + "-last-submit", JSON.stringify(payload)); } catch (err) {}
+        status.textContent = "Could not reach the spreadsheet. Answers are saved in this browser.";
+        console.error(e);
+      }
+    }
+
+    // --- World helpers ---
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+    function playerBox(x, y) {
+      return { x: x - 14, y: y - 10, w: 28, h: 20 };
+    }
+    function blocked(x, y, ignoreTrees) {
+      const box = playerBox(x, y);
+      if (walls.some((w) => rectsOverlap(box, w))) return true;
+      if (ignoreTrees) return false;
+      // Trees block only when not jumping high enough (z is negative = up)
+      if (game.player.z < -36) return false;
+      return game.trees.some((t) => {
+        const cx = x;
+        const cy = y;
+        const dx = cx - t.x;
+        const dy = cy - t.y;
+        return (dx * dx + dy * dy) < (t.r * t.r);
+      });
+    }
+    function tryJump() {
+      if (game.mode !== "play") return;
+      if (!game.player.grounded) return;
+      game.player.vz = JUMP_V;
+      game.player.grounded = false;
+    }
+    function insideRoom(x, y) {
+      const R = WORLD.room;
+      return x > R.x + 20 && x < R.x + R.w - 20 && y > R.y + 20 && y < R.y + R.h - 20;
+    }
+    function nearRect(rect, pad) {
+      const p = game.player;
+      const box = { x: rect.x - pad, y: rect.y - pad, w: rect.w + pad * 2, h: rect.h + pad * 2 };
+      return rectsOverlap(playerBox(p.x, p.y), box);
+    }
+    function currentHotspot() {
+      const st = STAGES[game.stage];
+      if (!st) return null;
+      if (st.id === "entrance" && nearRect(WORLD.desk, 28)) return "desk";
+      if (st.id === "project" && insideRoom(game.player.x, game.player.y) && nearRect(WORLD.table, 36)) return "table";
+      if (st.id === "forge" && nearRect(WORLD.forge, 20)) return "forge";
+      if (st.id === "finale" && nearRect(WORLD.kids, 20)) return "kids";
+      return null;
+    }
+    function spawnAudience() {
+      game.audience = [];
+      const doorX = WORLD.room.x + 10;
+      const doorY = WORLD.room.y + WORLD.room.h / 2;
+      for (let i = 0; i < 5; i++) {
+        game.audience.push({
+          x: doorX - 40 - i * 28,
+          y: doorY + (i % 2 === 0 ? -18 : 18),
+          tx: WORLD.table.x - 30 - (i % 3) * 26,
+          ty: WORLD.table.y + 40 + Math.floor(i / 3) * 30,
+          color: TEAM_COLORS[(i + 1) % TEAM_COLORS.length],
+          walk: Math.random() * 10
+        });
+      }
+      game.audienceTimer = 0;
+      game.mode = "audience";
+      setHint("Audience is entering your room…");
+    }
+    function beginWishZoom() {
+      game.mode = "zoom";
+      game.camera.targetZoom = 2.35;
+      game.beads = [
+        { dx: -28, dy: -10, color: "#EAE2D6", shape: "round" },
+        { dx: -8, dy: 6, color: "#F4A8B3", shape: "cube" },
+        { dx: 12, dy: -8, color: "#ADC99E", shape: "ring" },
+        { dx: 30, dy: 8, color: "#CCA7CE", shape: "diamond" },
+        { dx: 0, dy: 18, color: "#B8D5E7", shape: "round" }
+      ];
+      setHint("Wish examples on the table…");
+      setTimeout(() => {
+        openStageOverlay("wish");
+      }, 1400);
+    }
+    function openStageOverlay(stageId) {
+      const st = STAGES.find((s) => s.id === stageId) || STAGES[game.stage];
+      game.mode = "paused";
+      if (stageId === "forge" || st.id === "forge") {
+        maybeAutoPrompt(false);
+        rebuildWishMesh();
+      }
+      if (stageId === "entrance" || st.id === "entrance") renderTeamPreview();
+      const overlay = document.getElementById(st.overlay);
+      showError(overlay, "");
+      openOverlay(st.overlay);
+    }
+    function tryInteract() {
+      if (game.mode !== "play") return;
+      const spot = currentHotspot();
+      const st = STAGES[game.stage];
+      if (!spot || !st) return;
+      if (st.id === "entrance" && spot === "desk") openStageOverlay("entrance");
+      else if (st.id === "project" && spot === "table") openStageOverlay("project");
+      else if (st.id === "forge" && spot === "forge") openStageOverlay("forge");
+      else if (st.id === "finale" && spot === "kids") openStageOverlay("finale");
+    }
+    function advanceAfterStage(id) {
+      closeOverlays();
+      if (id === "entrance") {
+        game.stage = 1;
+        game.mode = "play";
+        game.followers = state.members.slice(0, 4).map((m, i) => ({
+          name: m.name, color: TEAM_COLORS[(i + 1) % TEAM_COLORS.length],
+          x: game.player.x - 24 - i * 20, y: game.player.y, walk: 0
+        }));
+        setHint(STAGES[1].hint);
+        toast("Find the curtained 5×5 room");
+      } else if (id === "project") {
+        game.stage = 2;
+        spawnAudience();
+      } else if (id === "room") {
+        game.stage = 3;
+        beginWishZoom();
+      } else if (id === "wish") {
+        game.stage = 4;
+        game.mode = "play";
+        game.camera.targetZoom = 1.35;
+        setHint(STAGES[4].hint);
+        toast("Walk east to the forge");
+      } else if (id === "forge") {
+        game.stage = 5;
+        game.mode = "play";
+        setHint(STAGES[5].hint);
+        toast("Almost done — visit the kids area");
+      }
+      updateHud();
+    }
+    function completeStage(overlay) {
+      const id = overlay.getAttribute("data-stage");
+      syncStateFromDom();
+      const err = validateStage(id);
+      showError(overlay, err);
+      if (err) return;
+      saveLocal();
+      advanceAfterStage(id);
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + "px"; canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function update(dt) {
+      game.anim += dt;
+      game.interactPulse += dt;
+      // camera
+      const focusX = game.mode === "zoom" ? WORLD.table.x + WORLD.table.w / 2 : game.player.x;
+      const focusY = game.mode === "zoom" ? WORLD.table.y + WORLD.table.h / 2 : game.player.y;
+      game.camera.x += (focusX - game.camera.x) * Math.min(1, dt * 6);
+      game.camera.y += (focusY - game.camera.y) * Math.min(1, dt * 6);
+      game.camera.zoom += (game.camera.targetZoom - game.camera.zoom) * Math.min(1, dt * 3);
+
+      if (game.mode === "audience") {
+        game.audienceTimer += dt;
+        let arrived = 0;
+        game.audience.forEach((a) => {
+          const dx = a.tx - a.x, dy = a.ty - a.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (dist < 4) { arrived++; return; }
+          a.x += (dx / dist) * 70 * dt;
+          a.y += (dy / dist) * 70 * dt;
+          a.walk += dt * 10;
+        });
+        if (arrived >= game.audience.length && game.audienceTimer > 1.2) {
+          openStageOverlay("room");
+        }
+        return;
+      }
+
+      if (game.mode !== "play") return;
+
+      let mx = 0, my = 0;
+      if (game.keys.ArrowLeft || game.keys.a || game.keys.A) mx -= 1;
+      if (game.keys.ArrowRight || game.keys.d || game.keys.D) mx += 1;
+      if (game.keys.ArrowUp || game.keys.w || game.keys.W) my -= 1;
+      if (game.keys.ArrowDown || game.keys.s || game.keys.S) my += 1;
+
+      // Jump physics (height above the plan)
+      game.player.vz += GRAVITY * dt;
+      game.player.z += game.player.vz * dt;
+      if (game.player.z >= 0) {
+        game.player.z = 0;
+        game.player.vz = 0;
+        game.player.grounded = true;
+      } else {
+        game.player.grounded = false;
+      }
+
+      if (mx || my) {
+        const len = Math.hypot(mx, my) || 1;
+        const nx = game.player.x + (mx / len) * MOVE_SPEED * dt;
+        const ny = game.player.y + (my / len) * MOVE_SPEED * dt;
+        if (!blocked(nx, game.player.y)) game.player.x = nx;
+        if (!blocked(game.player.x, ny)) game.player.y = ny;
+        game.player.facing = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? 1 : 3) : (my > 0 ? 2 : 0);
+        game.player.walk += dt * 10;
+      }
+
+      // Keep player in world
+      game.player.x = Math.max(30, Math.min(WORLD.w - 30, game.player.x));
+      game.player.y = Math.max(30, Math.min(WORLD.h - 30, game.player.y));
+
+      // followers trail
+      game.followers.forEach((f, i) => {
+        const tx = game.player.x - 22 * (i + 1);
+        const ty = game.player.y + Math.sin(i * 1.7) * 4;
+        f.x += (tx - f.x) * Math.min(1, dt * 4);
+        f.y += (ty - f.y) * Math.min(1, dt * 4);
+        f.walk += dt * 8;
+      });
+
+      if (game.stage === 1 && insideRoom(game.player.x, game.player.y) && nearRect(WORLD.table, 50)) {
+        setHint("У белого стола нажми E — опиши project idea");
+      } else if (STAGES[game.stage]) {
+        const spot = currentHotspot();
+        if (spot) setHint("Нажми E, чтобы взаимодействовать");
+        else setHint(STAGES[game.stage].hint);
+      }
+    }
+
+    function worldToScreen(x, y) {
+      const z = game.camera.zoom;
+      return {
+        x: W / 2 + (x - game.camera.x) * z,
+        y: H / 2 + (y - game.camera.y) * z
+      };
+    }
+    function fillRectWorld(x, y, w, h, color) {
+      const z = game.camera.zoom;
+      const p = worldToScreen(x, y);
+      ctx.fillStyle = color;
+      ctx.fillRect(p.x, p.y, w * z, h * z);
+    }
+    function drawCurtainStrip(x, y, w, h, vertical) {
+      const folds = Math.max(5, Math.floor((vertical ? h : w) / 16));
+      for (let i = 0; i < folds; i++) {
+        const t = i / folds;
+        const dark = i % 2 ? "#140f11" : "#22181b";
+        const mid = i % 2 ? "#1c1518" : "#2a2024";
+        if (vertical) {
+          const fy = y + t * h;
+          const fh = h / folds;
+          fillRectWorld(x, fy, w * 0.92, fh * 0.92, dark);
+          fillRectWorld(x + w * 0.15, fy, w * 0.25, fh * 0.92, mid);
+        } else {
+          const fx = x + t * w;
+          const fw = w / folds;
+          fillRectWorld(fx, y, fw * 0.78, h, dark);
+          fillRectWorld(fx + fw * 0.15, y, fw * 0.22, h, mid);
+          // scalloped bottom hem
+          fillRectWorld(fx + fw * 0.1, y + h - 6, fw * 0.55, 6, "#0f0c0d");
+        }
+      }
+    }
+    function drawTree(t) {
+      const z = game.camera.zoom;
+      const p = worldToScreen(t.x, t.y);
+      const sway = Math.sin(game.anim * 1.4 + t.x * 0.02) * 2 * z;
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 8 * z, t.r * 0.7 * z, t.r * 0.28 * z, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#4a3428";
+      ctx.fillRect(p.x - 4 * z + sway * 0.2, p.y - 18 * z, 8 * z, 26 * z);
+      const layers = [
+        { y: -28, r: t.r * 0.95, c: "#1f4a2e" },
+        { y: -48, r: t.r * 0.78, c: "#2a6a3c" },
+        { y: -66, r: t.r * 0.55, c: "#3a8a4e" }
+      ];
+      layers.forEach((L) => {
+        ctx.fillStyle = L.c;
+        ctx.beginPath();
+        ctx.moveTo(p.x + sway, p.y + (L.y - L.r * 0.9) * z);
+        ctx.lineTo(p.x + L.r * z + sway, p.y + (L.y + L.r * 0.45) * z);
+        ctx.lineTo(p.x - L.r * z + sway, p.y + (L.y + L.r * 0.45) * z);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.font = Math.max(14, 18 * z) + "px serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🎄", p.x + sway, p.y - 52 * z);
+      ctx.textAlign = "left";
+    }
+    function drawCharacterWorld(x, y, color, scale, phase, lead, jumpZ) {
+      const z = game.camera.zoom * scale;
+      const p = worldToScreen(x, y);
+      const lift = (jumpZ || 0) * game.camera.zoom;
+      const bob = Math.sin(phase) * 2.5 * game.camera.zoom * (jumpZ ? 0.2 : 1);
+      const leg = Math.sin(phase * 2) * 3 * z * (jumpZ ? 0.15 : 1);
+      // shadow stays on ground
+      const shadowScale = Math.max(0.35, 1 + (jumpZ || 0) / 120);
+      ctx.fillStyle = "rgba(0,0,0," + (0.28 * shadowScale) + ")";
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 14 * z, 16 * z * shadowScale, 5.5 * z * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const by = p.y + bob + lift;
+      // legs
+      ctx.fillStyle = color;
+      ctx.fillRect(p.x - 10 * z, by + 2 * z, 7 * z, 16 * z + leg);
+      ctx.fillRect(p.x + 3 * z, by + 2 * z, 7 * z, 16 * z - leg);
+      // shoes
+      ctx.fillStyle = "#2a2225";
+      ctx.fillRect(p.x - 11 * z, by + 16 * z + leg, 9 * z, 4 * z);
+      ctx.fillRect(p.x + 2 * z, by + 16 * z - leg, 9 * z, 4 * z);
+      // body
+      ctx.fillStyle = color;
+      ctx.fillRect(p.x - 14 * z, by - 24 * z, 28 * z, 26 * z);
+      // arms
+      ctx.fillRect(p.x - 20 * z, by - 18 * z, 7 * z, 16 * z);
+      ctx.fillRect(p.x + 13 * z, by - 18 * z, 7 * z, 16 * z);
+      // head
+      ctx.fillStyle = "#EAE2D6";
+      ctx.fillRect(p.x - 11 * z, by - 42 * z, 22 * z, 18 * z);
+      // hair
+      ctx.fillStyle = "#3B3033";
+      ctx.fillRect(p.x - 11 * z, by - 42 * z, 22 * z, 5 * z);
+      // eyes
+      ctx.fillRect(p.x - 5 * z, by - 34 * z, 3.5 * z, 3.5 * z);
+      ctx.fillRect(p.x + 2 * z, by - 34 * z, 3.5 * z, 3.5 * z);
+      // cheeks / mouth
+      ctx.fillStyle = "#F4A8B3";
+      ctx.fillRect(p.x - 7 * z, by - 29 * z, 3 * z, 2 * z);
+      ctx.fillRect(p.x + 4 * z, by - 29 * z, 3 * z, 2 * z);
+      ctx.fillStyle = "#5C5255";
+      ctx.fillRect(p.x - 3 * z, by - 27 * z, 6 * z, 2 * z);
+      if (lead) {
+        ctx.fillStyle = "#F4A8B3";
+        ctx.fillRect(p.x - 14 * z, by - 20 * z, 28 * z, 5 * z);
+      }
+    }
+    function drawBead(sx, sy, color, shape, z) {
+      ctx.fillStyle = color;
+      if (shape === "cube") ctx.fillRect(sx - 7 * z, sy - 7 * z, 14 * z, 14 * z);
+      else if (shape === "diamond") {
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 9 * z); ctx.lineTo(sx + 8 * z, sy); ctx.lineTo(sx, sy + 9 * z); ctx.lineTo(sx - 8 * z, sy);
+        ctx.closePath(); ctx.fill();
+      } else if (shape === "ring") {
+        ctx.beginPath(); ctx.arc(sx, sy, 8 * z, 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.beginPath(); ctx.arc(sx, sy, 3.5 * z, 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+      } else {
+        ctx.beginPath(); ctx.arc(sx, sy, 7 * z, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      const z = game.camera.zoom;
+
+      // backdrop
+      ctx.fillStyle = "#2c2427";
+      ctx.fillRect(0, 0, W, H);
+
+      // Real Antar plan as the map
+      if (game.mapReady && game.mapImg) {
+        const origin = worldToScreen(0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(game.mapImg, origin.x, origin.y, WORLD.w * z, WORLD.h * z);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, "#46393d"); grad.addColorStop(1, "#2c2427");
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+        fillRectWorld(WORLD.backyard.x, WORLD.backyard.y, WORLD.backyard.w, WORLD.backyard.h, "rgba(60,90,55,0.35)");
+      }
+
+      // Courtyard trees
+      game.trees.forEach(drawTree);
+
+      const yardLabel = worldToScreen(WORLD.backyard.x + 20, WORLD.backyard.y + 24);
+      ctx.fillStyle = "rgba(234,226,214,0.75)";
+      ctx.font = "13px Lexend, sans-serif";
+      ctx.fillText("двор · ёлочки", yardLabel.x, yardLabel.y);
+
+      // Curtained room overlay on the plan
+      const R = WORLD.room;
+      fillRectWorld(R.x + 14, R.y + 14, R.w - 28, R.h - 28, "rgba(28,22,24,0.78)");
+      const lamp = worldToScreen(R.x + R.w / 2, R.y + R.h / 2);
+      const lampGrad = ctx.createRadialGradient(lamp.x, lamp.y, 8 * z, lamp.x, lamp.y, 110 * z);
+      lampGrad.addColorStop(0, "rgba(255,226,196,0.22)");
+      lampGrad.addColorStop(1, "rgba(255,226,196,0)");
+      ctx.fillStyle = lampGrad;
+      ctx.beginPath(); ctx.arc(lamp.x, lamp.y, 110 * z, 0, Math.PI * 2); ctx.fill();
+
+      drawCurtainStrip(R.x, R.y, R.w, 22, false);
+      drawCurtainStrip(R.x, R.y + R.h - 22, R.w, 22, false);
+      drawCurtainStrip(R.x + R.w - 22, R.y, 22, R.h, true);
+      drawCurtainStrip(R.x, R.y, 22, 55, true);
+      drawCurtainStrip(R.x, R.y + R.h - 55, 22, 55, true);
+      // doorway glow (west)
+      fillRectWorld(R.x - 6, R.y + 55, 16, R.h - 110, "rgba(244,168,179,0.28)");
+
+      // White table in the curtained room
+      fillRectWorld(WORLD.table.x - 6, WORLD.table.y + WORLD.table.h - 2, WORLD.table.w + 12, 14, "rgba(0,0,0,0.35)");
+      fillRectWorld(WORLD.table.x, WORLD.table.y, WORLD.table.w, WORLD.table.h, "#F5F0E8");
+      fillRectWorld(WORLD.table.x + 4, WORLD.table.y + 4, WORLD.table.w - 8, 6, "rgba(255,255,255,0.45)");
+      fillRectWorld(WORLD.table.x + 8, WORLD.table.y + WORLD.table.h, 10, 16, "#3B3033");
+      fillRectWorld(WORLD.table.x + WORLD.table.w - 18, WORLD.table.y + WORLD.table.h, 10, 16, "#3B3033");
+
+      // entrance desk marker
+      fillRectWorld(WORLD.desk.x, WORLD.desk.y, WORLD.desk.w, WORLD.desk.h, "rgba(92,82,85,0.85)");
+      fillRectWorld(WORLD.desk.x + 8, WORLD.desk.y + 8, WORLD.desk.w - 16, 10, "#F4A8B3");
+      const deskLabel = worldToScreen(WORLD.desk.x, WORLD.desk.y - 12);
+      ctx.fillStyle = "#EAE2D6"; ctx.font = "12px Lexend, sans-serif";
+      ctx.fillText("entrance desk", deskLabel.x, deskLabel.y);
+
+      // forge / kids markers
+      fillRectWorld(WORLD.forge.x, WORLD.forge.y, WORLD.forge.w, WORLD.forge.h, "rgba(92,82,85,0.4)");
+      fillRectWorld(WORLD.forge.x + 24, WORLD.forge.y + 28, 90, 50, "#3B3033");
+      fillRectWorld(WORLD.forge.x + 40, WORLD.forge.y + 18, 55, 22, "#F4A8B3");
+      const forgeLabel = worldToScreen(WORLD.forge.x + 10, WORLD.forge.y - 8);
+      ctx.fillStyle = "#FFE2C4"; ctx.fillText("wish forge", forgeLabel.x, forgeLabel.y);
+
+      fillRectWorld(WORLD.kids.x, WORLD.kids.y, WORLD.kids.w, WORLD.kids.h, "rgba(184,213,231,0.22)");
+      fillRectWorld(WORLD.kids.x + 20, WORLD.kids.y + 30, 18, 24, "#B8D5E7");
+      fillRectWorld(WORLD.kids.x + 50, WORLD.kids.y + 26, 18, 28, "#F3D0DF");
+      fillRectWorld(WORLD.kids.x + 80, WORLD.kids.y + 32, 18, 22, "#ADC99E");
+      const kidsLabel = worldToScreen(WORLD.kids.x + 10, WORLD.kids.y - 8);
+      ctx.fillStyle = "#B8D5E7"; ctx.fillText("kids quest", kidsLabel.x, kidsLabel.y);
+
+      // interact glow
+      const spot = currentHotspot();
+      if (spot && game.mode === "play") {
+        const pulse = 0.35 + Math.sin(game.interactPulse * 6) * 0.2;
+        let r = WORLD.table;
+        if (spot === "desk") r = WORLD.desk;
+        if (spot === "forge") r = { x: WORLD.forge.x + 24, y: WORLD.forge.y + 28, w: 90, h: 50 };
+        if (spot === "kids") r = WORLD.kids;
+        fillRectWorld(r.x - 6, r.y - 6, r.w + 12, r.h + 12, "rgba(244,168,179," + pulse + ")");
+      }
+
+      game.audience.forEach((a) => drawCharacterWorld(a.x, a.y, a.color, 0.95, a.walk, false, 0));
+      game.followers.forEach((f) => drawCharacterWorld(f.x, f.y, f.color, 0.9, f.walk, false, 0));
+      drawCharacterWorld(game.player.x, game.player.y, TEAM_COLORS[0], 1.55, game.player.walk, true, game.player.z);
+
+      const vig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.max(W, H) * 0.72);
+      vig.addColorStop(0, "rgba(0,0,0,0)");
+      vig.addColorStop(1, "rgba(20,14,16,0.4)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+
+      if (game.mode === "zoom" || (game.stage >= 3 && game.camera.zoom > 1.6)) {
+        const tp = worldToScreen(WORLD.table.x + WORLD.table.w / 2, WORLD.table.y + WORLD.table.h / 2);
+        game.beads.forEach((b) => drawBead(tp.x + b.dx * z, tp.y + b.dy * z, b.color, b.shape, z));
+      }
+
+      const roomTitle = worldToScreen(R.x + 18, R.y - 14);
+      ctx.fillStyle = "rgba(234,226,214,0.85)";
+      ctx.font = "13px Lexend, sans-serif";
+      ctx.fillText("твоя комната · белый стол · чёрные занавески", roomTitle.x, roomTitle.y);
+
+      if (game.mode === "title") {
+        ctx.fillStyle = "rgba(35,28,30,0.2)";
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    function loop(ts) {
+      const dt = Math.min(0.033, (ts - lastTs) / 1000 || 0.016);
+      lastTs = ts;
+      update(dt);
+      draw();
+      if (document.getElementById("overlay-forge").classList.contains("open")) renderWishFrame();
+      requestAnimationFrame(loop);
+    }
+
+    function resetGame(toTitle) {
+      game.mode = toTitle ? "title" : "play";
+      game.stage = 0;
+      // Spawn in the courtyard among the trees
+      game.player = {
+        x: WORLD.backyard.x + 140,
+        y: WORLD.backyard.y + 280,
+        vx: 0, vy: 0, z: 0, vz: 0, grounded: true, facing: 1, walk: 0
+      };
+      game.camera = { x: game.player.x, y: game.player.y, zoom: 1.05, targetZoom: 1.05 };
+      game.audience = [];
+      game.followers = [];
+      game.beads = [];
+      game.keys = {};
+      buildWalls();
+      buildTrees();
+      updateHud();
+      if (toTitle) openOverlay("overlay-start");
+      else {
+        closeOverlays();
+        setHint("Стрелки — ходи · Пробел — прыгай · зайди в здание к стойке · E");
+        toast("Двор Antar — иди к входу");
+      }
+    }
+
+    // events
+    document.getElementById("start-btn").addEventListener("click", () => resetGame(false));
+    document.getElementById("restart-btn").addEventListener("click", () => resetGame(true));
+    document.getElementById("play-again-btn").addEventListener("click", () => resetGame(true));
+    document.getElementById("add-member-btn").addEventListener("click", () => {
+      const name = escapeText(document.getElementById("member-name").value);
+      const telegram = escapeText(document.getElementById("member-telegram").value);
+      if (!name) { showError(document.getElementById("overlay-entrance"), "Enter a teammate name."); return; }
+      state.members.push({ name, telegram });
+      document.getElementById("member-name").value = "";
+      document.getElementById("member-telegram").value = "";
+      saveLocal(); renderTeamPreview();
+      showError(document.getElementById("overlay-entrance"), "");
+    });
+    document.querySelectorAll(".stage-complete").forEach((btn) => {
+      btn.addEventListener("click", () => completeStage(btn.closest(".overlay")));
+    });
+    document.getElementById("submit-btn").addEventListener("click", submitApplication);
+    document.getElementById("reroll-wish-btn").addEventListener("click", () => {
+      state.shape = SHAPES[Math.floor(Math.random() * SHAPES.length)].id;
+      state.palette = PALETTES[Math.floor(Math.random() * PALETTES.length)].id;
+      const preset = PRESETS.find((p) => p.shape === state.shape) || PRESETS[0];
+      state.preset = preset.id;
+      saveLocal(); rebuildWishChips(); maybeAutoPrompt(true); rebuildWishMesh();
+    });
+    document.getElementById("wish-zoom-in").addEventListener("click", () => {
+      state.wishZoom = Math.min(2.4, (state.wishZoom || 1) + 0.2); saveLocal(); applyWishZoom(); renderWishFrame();
+    });
+    document.getElementById("wish-zoom-out").addEventListener("click", () => {
+      state.wishZoom = Math.max(0.55, (state.wishZoom || 1) - 0.2); saveLocal(); applyWishZoom(); renderWishFrame();
+    });
+
+    function isTyping(el) {
+      if (!el) return false;
+      const tag = (el.tagName || "").toLowerCase();
+      return tag === "input" || tag === "textarea" || tag === "select" || el.isContentEditable;
+    }
+    window.addEventListener("keydown", (e) => {
+      if (isTyping(e.target) || isTyping(document.activeElement)) return;
+      const moveKeys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "Space"];
+      if (moveKeys.includes(e.key) || e.code === "Space") e.preventDefault();
+      game.keys[e.key] = true;
+      if (e.key === " " || e.code === "Space") {
+        tryJump();
+        return;
+      }
+      if (e.key === "e" || e.key === "E") tryInteract();
+    });
+    window.addEventListener("keyup", (e) => {
+      game.keys[e.key] = false;
+      if (e.code === "Space") game.keys[" "] = false;
+    });
+    canvas.addEventListener("pointerdown", () => { if (!document.querySelector(".overlay.open")) tryInteract(); });
+
+    const openedAsFullscreen = new URLSearchParams(window.location.search).has("fullscreen");
+    const fullscreenBtn = document.getElementById("fullscreen-btn");
+    function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function updateFullscreenButtonText() { fullscreenBtn.textContent = isFullscreen() ? "exit full screen" : "full screen"; }
+    function toggleFullscreen() {
+      if (openedAsFullscreen) { window.close(); return; }
+      if (isFullscreen()) { if (document.exitFullscreen) document.exitFullscreen(); return; }
+      const docElm = document.documentElement;
+      if (docElm.requestFullscreen) {
+        docElm.requestFullscreen().then(updateFullscreenButtonText).catch(() => {
+          const url = new URL(window.location.href); url.searchParams.set("fullscreen", "1");
+          window.open(url.toString(), "_blank");
+        });
+      }
+    }
+    if (openedAsFullscreen) fullscreenBtn.textContent = "exit full screen";
+    fullscreenBtn.addEventListener("click", toggleFullscreen);
+    document.addEventListener("fullscreenchange", updateFullscreenButtonText);
+    window.addEventListener("resize", () => { resize(); if (wish.ready) rebuildWishMesh(); });
+
+    const logo = document.querySelector(".header-logo");
+    logo.addEventListener("error", () => {
+      logo.replaceWith(Object.assign(document.createElement("div"), { className: "top-btn", textContent: "hosq", style: "pointer-events:none" }));
+    });
+
+    // boot
+    loadLocal(); bindInputs(); syncInputs();
+    buildChoices("development-stage", DEVELOPMENT, "developmentStage");
+    buildChoices("kids-choice", KIDS, "kidsQuest");
+    buildFormatTags(); rebuildWishChips(); renderTeamPreview(); maybeAutoPrompt(false);
+    buildWalls(); buildTrees(); loadMapImage();
+    resize(); initWishRenderer(); updateHud();
+    requestAnimationFrame(loop);
+
+    window.TanitsToonGame = { state, game, openStageOverlay, rebuildWishMesh };
+  })();
+  </script>
+</body>
+</html>
