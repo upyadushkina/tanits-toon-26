@@ -25,9 +25,11 @@ var SHEET_NAME = 'Applications';
 var HEADERS = [
   'timestamp',
   'leadName',
+  'leadPhone',
   'leadTelegram',
   'leadEmail',
   'leadLinks',
+  'leadLocation',
   'characterId',
   'teamMembers',
   'developmentStage',
@@ -86,12 +88,23 @@ function parseBody_(e) {
   return {};
 }
 
+function asText_(v) {
+  if (v == null) return '';
+  if (Object.prototype.toString.call(v) === '[object Array]') return v.join(', ');
+  if (typeof v === 'object') {
+    try { return JSON.stringify(v); } catch (err) { return String(v); }
+  }
+  return String(v);
+}
+
 function appendApplication_(data) {
   data = data || {};
   var ss = SpreadsheetApp.openById(SHEET_ID);
   var sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
   ensureHeaders_(sheet);
+  // Make the Applications tab easy to find
+  try { sheet.showSheet(); ss.setActiveSheet(sheet); } catch (err) {}
 
   var members = data.members || data.teamMembers || [];
   if (typeof members !== 'string') {
@@ -106,30 +119,36 @@ function appendApplication_(data) {
   }
 
   var formats = data.formatTags || '';
-  if (Array.isArray(formats)) formats = formats.join(', ');
+  if (Object.prototype.toString.call(formats) === '[object Array]') formats = formats.join(', ');
+
+  var mood = data.wishMood || data.wishMoods || '';
+  if (Object.prototype.toString.call(mood) === '[object Array]') mood = mood.join(', ');
 
   sheet.appendRow([
-    data.submittedAt || new Date().toISOString(),
-    data.leadName || '',
-    data.leadTelegram || '',
-    data.leadEmail || '',
-    data.leadLinks || '',
-    data.characterId || '',
-    members,
-    data.developmentStage || '',
-    formats,
-    data.formatOther || '',
-    data.roomConcept || '',
-    data.ritualDescription || '',
-    data.wishName || '',
-    data.wishMood || '',
-    data.wishMeaning || '',
-    data.wishSample || data.wishPreset || data.wishShape || '',
-    data.wishPalette || '',
-    data.wishPrompt || '',
-    data.extraNotes || '',
-    data.wishImage || ''
+    asText_(data.submittedAt || new Date().toISOString()),
+    asText_(data.leadName),
+    asText_(data.leadPhone),
+    asText_(data.leadTelegram),
+    asText_(data.leadEmail),
+    asText_(data.leadLinks),
+    asText_(data.leadLocation),
+    asText_(data.characterId),
+    asText_(members),
+    asText_(data.developmentStage),
+    asText_(formats),
+    asText_(data.formatOther),
+    asText_(data.roomConcept),
+    asText_(data.ritualDescription),
+    asText_(data.wishName),
+    asText_(mood),
+    asText_(data.wishMeaning),
+    asText_(data.wishSample || data.wishPreset || data.wishShape),
+    asText_(data.wishPalette || data.palette),
+    asText_(data.wishPrompt),
+    asText_(data.extraNotes),
+    asText_(data.wishImage)
   ]);
+  SpreadsheetApp.flush();
 }
 
 function ensureHeaders_(sheet) {
