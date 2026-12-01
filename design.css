@@ -85,9 +85,79 @@ body.design-page { overflow: auto; }
 .progress-fill {
   height: 100%;
   width: 0%;
-  background: #D05E48;
+  background: #D05E48 !important;
   border-radius: inherit;
   transition: width 320ms ease;
+}
+
+.review-edit-panel {
+  width: min(640px, 100%);
+}
+.review-edit-fields {
+  display: grid;
+  gap: 10px;
+  max-height: min(55vh, 480px);
+  overflow: auto;
+  margin-top: 8px;
+}
+
+.touch-controls {
+  display: none;
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 18px;
+  z-index: 70;
+  pointer-events: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.touch-dpad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+.touch-ud {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.touch-btn {
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--page-text);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--page-bg) 70%, transparent);
+  color: var(--page-text);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+.touch-btn.active,
+.touch-btn:active {
+  background: #D05E48;
+}
+.touch-jump {
+  width: 88px;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: auto;
+}
+@media (max-width: 900px), (pointer: coarse) {
+  .touch-controls { display: flex; }
+  .top-right-controls .top-btn,
+  .top-left-controls .top-btn {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .progress-bar {
+    width: min(420px, calc(100vw - 24px));
+  }
 }
 .progress-end {
   flex: 0 0 auto;
@@ -188,8 +258,10 @@ body.design-page { overflow: auto; }
 .checklist-road {
   position: fixed;
   top: 108px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: max-content;
   z-index: 42;
   display: none;
   flex-direction: row;
