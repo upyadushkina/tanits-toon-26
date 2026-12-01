@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stage 1 · Road to Jrvezh · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=29">
+  <link rel="stylesheet" href="design.css?v=31">
   <style>
     .char-picker {
       display: flex;
@@ -76,6 +76,10 @@
       max-width: none;
       max-height: min(70vh, 720px);
     }
+    .welcome-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
     @media (max-width: 900px) {
       .welcome-antar { width: min(120px, 30vw); margin-bottom: 4px; }
       .welcome-panel { max-height: none; padding: 14px; }
@@ -135,7 +139,8 @@
           There is gonna be 20 such spaces for 20 teams.
         </p>
         <p class="copy">This format is named: Qsan Seghan (Twenty Tables)</p>
-        <div class="actions">
+        <div class="actions welcome-actions">
+          <a class="pill-btn ordinary-form-btn" id="welcome-ordinary-form" href="https://form.typeform.com/to/v79azWpn" target="_blank" rel="noopener noreferrer">ORDINARY FORM</a>
           <button class="pill-btn primary" id="play-btn" type="button">PLAY</button>
         </div>
       </div>
@@ -156,14 +161,16 @@
         <p class="char-picker-label" id="char-picker-label">Character 1 / 5</p>
       </div>
       <div>
-        <div class="eyebrow">Who are you?</div>
-        <h2>Choose your character</h2>
+        <div class="eyebrow">Choose your character</div>
+        <h2>Who are you?</h2>
         <div class="error" data-error></div>
         <div class="field-grid one">
           <div class="field"><label for="lead-name">Name</label><input id="lead-name" data-bind="leadName" type="text" placeholder="Your name"></div>
-          <div class="field"><label for="lead-telegram">Your Telegram nickname</label><input id="lead-telegram" data-bind="leadTelegram" type="text" placeholder="@handle"></div>
-          <div class="field"><label for="lead-email">Your email</label><input id="lead-email" data-bind="leadEmail" type="email" placeholder="you@email.com"></div>
-          <div class="field"><label for="lead-links">Portfolio / Instagram link</label><input id="lead-links" data-bind="leadLinks" type="text" placeholder="https://..."></div>
+          <div class="field"><label for="lead-phone">Phone number</label><input id="lead-phone" data-bind="leadPhone" type="tel" placeholder="+374..."></div>
+          <div class="field"><label for="lead-telegram">Telegram</label><input id="lead-telegram" data-bind="leadTelegram" type="text" placeholder="@ or link"></div>
+          <div class="field"><label for="lead-email">Email</label><input id="lead-email" data-bind="leadEmail" type="email" placeholder="you@email.com"></div>
+          <div class="field"><label for="lead-links">Portfolio / Instagram</label><input id="lead-links" data-bind="leadLinks" type="text" placeholder="link"></div>
+          <div class="field"><label for="lead-location">Where are you currently based?</label><input id="lead-location" data-bind="leadLocation" type="text" placeholder="City, country"></div>
         </div>
         <div class="actions">
           <button class="pill-btn primary" id="lets-go-btn" type="button">Let's go</button>
@@ -198,7 +205,7 @@ Space to jump.</div>
     <button class="pill-btn primary attention" id="team-ready-btn" type="button">team ready</button>
   </div>
 
-  <script src="shared.js?v=29"></script>
+  <script src="shared.js?v=31"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -283,17 +290,31 @@ Space to jump.</div>
           name: m.name,
           characterId,
           offset,
-          // lag behind the lead for a light delay
+          // Stronger lag so mates don't mirror the lead 1:1
           x: old && typeof old.x === "number" ? old.x : game.player.x - offset,
-          delay: 0.12 + i * 0.08
+          delay: 0.35 + i * 0.22,
+          trail: old && Array.isArray(old.trail) ? old.trail : []
         };
       });
     }
 
     function updateMatePositions(dt) {
-      game.teammates.forEach((tm) => {
-        const target = game.player.x - tm.offset;
-        const follow = Math.min(1, (dt || 0.016) / Math.max(0.05, tm.delay));
+      // Record lead path; each mate follows an older sample
+      if (!game.leadTrail) game.leadTrail = [];
+      game.leadTrail.push({ x: game.player.x, t: performance.now() });
+      if (game.leadTrail.length > 90) game.leadTrail.shift();
+      game.teammates.forEach((tm, i) => {
+        const lagMs = (tm.delay || 0.4) * 1000;
+        const now = performance.now();
+        let sample = game.leadTrail[0];
+        for (let k = game.leadTrail.length - 1; k >= 0; k--) {
+          if (now - game.leadTrail[k].t >= lagMs) {
+            sample = game.leadTrail[k];
+            break;
+          }
+        }
+        const target = (sample ? sample.x : game.player.x) - tm.offset;
+        const follow = Math.min(0.22, (dt || 0.016) / Math.max(0.28, tm.delay));
         tm.x += (target - tm.x) * follow;
       });
     }
@@ -747,8 +768,8 @@ Space to jump.</div>
       S.syncStateFromDom(state);
       const overlay = document.getElementById("overlay-character");
       if (!S.escapeText(state.leadName)) { S.showError(overlay, "Enter your name."); return; }
-      if (!S.escapeText(state.leadTelegram) && !S.escapeText(state.leadEmail)) {
-        S.showError(overlay, "Add Telegram or email."); return;
+      if (!S.escapeText(state.leadPhone) && !S.escapeText(state.leadTelegram) && !S.escapeText(state.leadEmail)) {
+        S.showError(overlay, "Add phone, Telegram, or email."); return;
       }
       S.showError(overlay, "");
       S.saveState(state);
