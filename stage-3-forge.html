@@ -21,21 +21,93 @@
       box-sizing: border-box;
     }
     .forge-cta-wrap {
-      position: absolute;
-      top: 110px;
-      left: 24px;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 10px;
-      max-width: min(420px, 46vw);
+      position: fixed;
+      left: 50%;
+      top: 158px;
+      transform: translateX(-50%);
+      z-index: 44;
+      display: block;
     }
     .forge-cta-wrap.hidden { display: none; }
-    .forge-cta-wrap h2 { margin: 0; }
-    .forge-cta-wrap .copy {
+    .forge-cta-wrap .pill-btn.attention {
+      animation: attention-glow 1.1s ease-in-out infinite;
+    }
+
+    .end-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 64px 20px 36px;
+      background: var(--page-bg);
+      box-sizing: border-box;
+    }
+    .end-screen.open { display: flex; }
+    .end-screen h1 {
       margin: 0;
-      max-width: 40ch;
+      text-align: center;
+      font-size: clamp(26px, 4.6vw, 44px);
+      max-width: 18ch;
+    }
+    .end-dance-wrap {
+      position: relative;
+      flex: 1;
+      width: min(920px, 94vw);
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      margin: 12px 0;
+    }
+    .end-dance-wrap canvas {
+      width: 100%;
+      height: 100%;
+      max-height: min(52vh, 480px);
+      display: block;
+    }
+    #end-confetti {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .end-footer {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      max-width: 46ch;
+    }
+    .end-footer .copy {
+      margin: 0;
+      white-space: pre-line;
+    }
+    .end-footer a.pill-btn {
+      text-decoration: none;
+    }
+    .review-body {
+      max-height: min(60vh, 520px);
+      overflow: auto;
+      white-space: normal;
+    }
+    .review-section {
+      margin: 14px 0 8px;
+      font-weight: 700;
+      color: #9C98BC;
+    }
+    .review-section:first-child { margin-top: 0; }
+    .review-row {
+      margin: 0 0 8px;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+    .review-q {
+      color: #9C98BC;
+      font-weight: 600;
     }
     .forge-room img.forge-bg {
       position: relative;
@@ -129,7 +201,7 @@
       max-height: none;
       margin: 0;
       background: var(--page-bg);
-      border: 1px solid var(--page-text);
+      border: 2px solid var(--page-text);
     }
 
     .checklist.show { display: flex; }
@@ -140,13 +212,7 @@
       .forge-room {
         padding: 100px 16px 170px;
       }
-      .forge-cta-wrap {
-        left: 50%;
-        transform: translateX(-50%);
-        align-items: center;
-        text-align: center;
-        max-width: min(420px, 90vw);
-      }
+      .forge-cta-wrap { top: 120px; }
       .side-form {
         left: 50%;
         transform: translateX(-50%);
@@ -161,17 +227,12 @@
   <div class="top-left-controls">
     <button id="back-btn" class="top-btn" type="button">back</button>
     <button id="restart-btn" class="top-btn" type="button">restart</button>
-    <a class="top-btn" href="design.html">design</a>
   </div>
   <div class="top-right-controls">
     <button id="fullscreen-btn" class="top-btn" type="button">full screen</button>
     <img class="header-logo" src="hosq_logo.png" alt="hosq">
   </div>
 
-  <div class="hud">
-    <div class="hud-pill" id="hud-stage">stage: 3 · forge</div>
-    <div class="hud-pill" id="hud-hint">Draft your wish object</div>
-  </div>
   <div class="toast" id="toast"></div>
   <div class="stage-banner" id="stage-banner">
     <h2 id="banner-title">Wish Forge</h2>
@@ -180,9 +241,7 @@
 
   <div class="forge-room" id="forge-room">
     <div class="forge-cta-wrap" id="forge-cta-wrap">
-      <h2>Wish Forge</h2>
-      <p class="copy">Design the 3D wish object your guests will take home.</p>
-      <button class="pill-btn primary" id="draft-btn" type="button">Draft Your Wish Object</button>
+      <button class="pill-btn primary attention" id="draft-btn" type="button">go to draft your wish object</button>
     </div>
     <img class="forge-bg" src="assets/stage-3/forge.png" alt="Wish Forge">
   </div>
@@ -208,7 +267,7 @@
 
   <div class="budget-popup" id="budget-popup" role="dialog" aria-label="Budget">
     <button class="budget-close" id="budget-close" type="button" aria-label="Close">×</button>
-    The team budget for the room is 200'000 AMD
+    Your team will receive a budget of <strong>200,000 AMD</strong> to bring your idea to life. The wish objects will be produced by hosq based on your design, separately from your budget.
   </div>
 
   <button class="wizard-mini show" id="wizard-mini" type="button" aria-label="Instructions from Wizard">
@@ -228,6 +287,7 @@
   <!-- Draft popup -->
   <div class="side-form" id="form-draft">
     <div class="panel">
+      <button class="panel-close" type="button" data-close-form="form-draft" aria-label="Close">×</button>
       <div class="eyebrow">Stage 3 · Wish Forge</div>
       <h2>What will your 3D wish object look like?</h2>
       <p class="copy">Scroll through the object samples, pick a color, or describe your own.</p>
@@ -258,51 +318,68 @@
   <!-- Separate Anything else? popup -->
   <div class="overlay" id="overlay-extra">
     <div class="panel">
+      <button class="panel-close" type="button" data-close-form="overlay-extra" aria-label="Close">×</button>
       <div class="eyebrow">Almost done</div>
       <h2>Anything else?</h2>
-      <p class="copy">Technical needs, food, sound, access — whatever we should know.</p>
+      <p class="copy">Here you can add any specific technical needs, sound, safety requirements — whatever we should know</p>
       <div class="field">
-        <label for="extra-notes">Anything else?</label>
-        <textarea id="extra-notes" data-bind="extraNotes" placeholder="Technical needs, food, sound..."></textarea>
+        <label for="extra-notes">optional</label>
+        <textarea id="extra-notes" data-bind="extraNotes" maxlength="1500" placeholder="optional"></textarea>
+        <div class="char-count" id="extra-count">0 / 1500</div>
       </div>
-      <div class="actions" style="justify-content:space-between;margin-top:12px">
+      <div class="actions" style="justify-content:space-between;margin-top:12px;flex-wrap:wrap;gap:8px">
         <button class="pill-btn" id="extra-back-btn" type="button">Back</button>
-        <button class="pill-btn primary" id="submit-btn" type="button">submit application</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="pill-btn" id="review-btn" type="button">review my application</button>
+          <button class="pill-btn primary" id="submit-btn" type="button">submit application</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="overlay" id="overlay-end">
-    <div class="panel end-panel">
-      <div class="end-emoji" aria-hidden="true">🎉</div>
-      <div class="eyebrow">Tanits Toon 2026</div>
-      <h1>Game is completed 🎉 Thank you for playing!</h1>
-      <p class="copy" id="submit-status">Our team will contact you soon.</p>
-      <div class="actions" style="justify-content:center">
-        <a class="pill-btn" href="stage-1-road.html">play again</a>
+  <div class="overlay" id="overlay-review">
+    <div class="panel">
+      <button class="panel-close" type="button" id="review-close" aria-label="Close">×</button>
+      <div class="eyebrow">Application</div>
+      <h2>Review my application</h2>
+      <div class="copy review-body" id="review-body"></div>
+      <div class="actions" style="justify-content:flex-end;margin-top:12px">
+        <button class="pill-btn primary" id="review-done-btn" type="button">Close</button>
       </div>
     </div>
   </div>
 
-  <script src="shared.js?v=8"></script>
+  <div class="end-screen" id="overlay-end" role="dialog" aria-modal="true" aria-labelledby="end-heading">
+    <h1 id="end-heading">Thank you for applying! 🎉</h1>
+    <div class="end-dance-wrap">
+      <canvas id="end-dance-canvas" width="920" height="520" aria-label="20 rooms with characters dancing"></canvas>
+      <canvas id="end-confetti" width="920" height="520" aria-hidden="true"></canvas>
+    </div>
+    <div class="end-footer">
+      <p class="copy" id="submit-status">Congratulations, you've completed the game! 👍
+Your application was submitted to the hosq team. We will contact you around the 10th of December with the results.</p>
+      <a class="pill-btn primary" href="stage-1-road.html" id="play-again-btn">play again</a>
+    </div>
+  </div>
+
+  <script src="shared.js?v=17"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
-    const SHEETS_WEBAPP_URL = "";
     const state = S.loadState();
     const T = S.theme();
 
     const OBJECTS = [
-      { id: "wish-1", src: "assets/stage-3/wish-1.png", title: "Ring" },
-      { id: "wish-2", src: "assets/stage-3/wish-2.png", title: "Fish" },
-      { id: "wish-3", src: "assets/stage-3/wish-3.png", title: "Flower" },
-      { id: "wish-4", src: "assets/stage-3/wish-4.png", title: "Star" },
-      { id: "wish-5", src: "assets/stage-3/wish-5.png", title: "Heart" },
-      { id: "wish-6", src: "assets/stage-3/wish-6.png", title: "Moon" },
-      { id: "wish-7", src: "assets/stage-3/wish-7.png", title: "Droplet" },
-      { id: "wish-8", src: "assets/stage-3/wish-8.png", title: "Cloud" },
-      { id: "wish-9", src: "assets/stage-3/wish-9.png", title: "Bean" },
-      { id: "wish-10", src: "assets/stage-3/wish-10.png", title: "Hex" }
+      { id: "wish-1", src: "assets/stage-3/object-sample-1.png", title: "Ring" },
+      { id: "wish-2", src: "assets/stage-3/object-sample-2.png", title: "Fish" },
+      { id: "wish-3", src: "assets/stage-3/object-sample-3.png", title: "Flower" },
+      { id: "wish-4", src: "assets/stage-3/object-sample-4.png", title: "Star" },
+      { id: "wish-5", src: "assets/stage-3/object-sample-5.png", title: "Car" },
+      { id: "wish-6", src: "assets/stage-3/object-sample-6.png", title: "Spike" },
+      { id: "wish-7", src: "assets/stage-3/object-sample-7.png", title: "Lattice" },
+      { id: "wish-8", src: "assets/stage-3/object-sample-8.png", title: "Crest" },
+      { id: "wish-9", src: "assets/stage-3/object-sample-9.png", title: "Blocks" },
+      { id: "wish-10", src: "assets/stage-3/object-sample-10.png", title: "Pinwheel" }
     ];
 
     const COLORS = [
@@ -360,7 +437,8 @@
       const px = data.data;
       for (let i = 0; i < px.length; i += 4) {
         const a = px[i + 3];
-        if (a < 8) {
+        const nearBlack = px[i] < 22 && px[i + 1] < 22 && px[i + 2] < 22;
+        if (a < 8 || nearBlack) {
           px[i] = 0; px[i + 1] = 0; px[i + 2] = 0; px[i + 3] = 0;
           continue;
         }
@@ -420,11 +498,14 @@
     }
 
     function openDraft() {
+      document.getElementById("draft-btn").classList.remove("attention");
       document.getElementById("forge-cta-wrap").classList.add("hidden");
       document.getElementById("overlay-extra").classList.remove("open");
+      document.getElementById("overlay-review").classList.remove("open");
       document.getElementById("form-draft").classList.add("open");
-      S.setBanner("Wish Forge", "Pick an object and color");
-      S.updateHud("3 · draft", "← → object · pick color · continue");
+      S.setBanner("Wish Forge");
+      S.setSceneHint("Pick an object and color");
+      S.updateProgress();
       refreshObjectPreview();
     }
 
@@ -433,16 +514,351 @@
       S.showError(document.getElementById("form-draft"), "");
       S.saveState(state);
       document.getElementById("form-draft").classList.remove("open");
+      document.getElementById("overlay-review").classList.remove("open");
       document.getElementById("overlay-extra").classList.add("open");
-      S.setBanner("Anything else?", "Optional notes for the hosq team");
-      S.updateHud("3 · notes", "Add notes · submit");
+      S.setBanner("Almost done");
+      S.setSceneHint("");
+      const notes = document.getElementById("extra-notes");
+      document.getElementById("extra-count").textContent = (notes.value || "").length + " / 1500";
     }
 
     function backToDraft() {
       document.getElementById("overlay-extra").classList.remove("open");
+      document.getElementById("overlay-review").classList.remove("open");
       document.getElementById("form-draft").classList.add("open");
-      S.setBanner("Wish Forge", "Pick an object and color");
-      S.updateHud("3 · draft", "← → object · pick color · continue");
+      S.setBanner("Wish Forge");
+      S.setSceneHint("Pick an object and color");
+    }
+
+    const CHAR_COUNT = S.CHAR_COUNT || 10;
+    const dance = {
+      running: false,
+      roomImg: null,
+      chars: [],
+      rooms: [],
+      travelers: [],
+      confetti: [],
+      layout: null,
+      t0: 0,
+      raf: 0,
+      lastTs: 0
+    };
+
+    function loadImg(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function buildRoomCasts(chars) {
+      const pool = chars.filter(Boolean);
+      return Array.from({ length: 20 }, () => {
+        const maxN = Math.min(4, Math.max(2, pool.length));
+        const count = 2 + Math.floor(Math.random() * (maxN - 1));
+        const picks = [];
+        for (let n = 0; n < count; n++) {
+          picks.push(pool[Math.floor(Math.random() * pool.length)]);
+        }
+        return picks;
+      });
+    }
+
+    function buildTravelers(chars) {
+      const pool = chars.filter(Boolean);
+      if (!pool.length) return [];
+      const count = Math.min(6, Math.max(3, Math.floor(pool.length / 2)));
+      return Array.from({ length: count }, (_, i) => {
+        const room = Math.floor(Math.random() * 20);
+        return {
+          img: pool[i % pool.length],
+          room,
+          from: room,
+          to: room,
+          phase: "stay",
+          timer: 1.5 + Math.random() * 3,
+          progress: 0,
+          duration: 1.4 + Math.random() * 1.2
+        };
+      });
+    }
+
+    function roomCenter(layout, index) {
+      const c = index % layout.cols;
+      const r = Math.floor(index / layout.cols);
+      return {
+        x: c * (layout.cellW + layout.gap) + layout.cellW / 2,
+        y: r * (layout.cellH + layout.gap) + layout.cellH * 0.78
+      };
+    }
+
+    function updateTravelers(dt) {
+      dance.travelers.forEach((tr) => {
+        tr.timer -= dt;
+        if (tr.phase === "stay") {
+          if (tr.timer <= 0) {
+            let next = tr.room;
+            for (let tries = 0; tries < 8 && next === tr.room; tries++) {
+              next = Math.floor(Math.random() * 20);
+            }
+            tr.from = tr.room;
+            tr.to = next;
+            tr.phase = "move";
+            tr.progress = 0;
+            tr.duration = 1.2 + Math.random() * 1.6;
+          }
+          return;
+        }
+        tr.progress += dt / Math.max(0.4, tr.duration);
+        if (tr.progress >= 1) {
+          tr.progress = 1;
+          tr.room = tr.to;
+          tr.phase = "stay";
+          tr.timer = 2 + Math.random() * 3.5;
+        }
+      });
+    }
+
+    function spawnConfetti(w, h) {
+      const colors = ["#D05E48", "#9C98BC", "#DCCD70", "#37A279", "#A7C1DA", "#E5BFCE", "#F3F7EA"];
+      dance.confetti = Array.from({ length: 90 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * -h,
+        w: 4 + Math.random() * 6,
+        h: 6 + Math.random() * 8,
+        vy: 70 + Math.random() * 120,
+        vx: -40 + Math.random() * 80,
+        rot: Math.random() * Math.PI * 2,
+        vr: -3 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+    }
+
+    async function ensureDanceAssets() {
+      if (dance.roomImg && dance.chars.length) return;
+      dance.roomImg = await loadImg("assets/stage-2/room.png");
+      dance.chars = await Promise.all(
+        Array.from({ length: CHAR_COUNT }, (_, i) =>
+          loadImg("assets/stage-1/character-" + (i + 1) + ".png")
+        )
+      );
+      dance.rooms = buildRoomCasts(dance.chars);
+      dance.travelers = buildTravelers(dance.chars);
+    }
+
+    function drawCharInCell(ctx, img, cellX, cellY, cellW, cellH, pi, n, t, seed) {
+      if (!img || !img.naturalWidth) return;
+      const bob = Math.sin(t * 6 + seed * 0.7 + pi * 1.4) * (cellH * 0.028);
+      const sway = Math.sin(t * 4.2 + seed + pi) * (cellW * 0.018);
+      const targetH = cellH * (n > 2 ? 0.34 : 0.42);
+      const ratio = img.naturalWidth / img.naturalHeight;
+      let ch = targetH;
+      let cw = ch * ratio;
+      const maxW = cellW * (n > 2 ? 0.28 : 0.36);
+      if (cw > maxW) {
+        cw = maxW;
+        ch = cw / ratio;
+      }
+      const slot = (pi + 0.5) / Math.max(1, n);
+      const cx = cellX + cellW * slot + sway - cw / 2;
+      const cy = cellY + cellH * 0.88 - ch + bob;
+      ctx.drawImage(img, cx, cy, cw, ch);
+    }
+
+    function drawDanceFrame(ts) {
+      if (!dance.running) return;
+      const canvas = document.getElementById("end-dance-canvas");
+      const confettiCanvas = document.getElementById("end-confetti");
+      const ctx = canvas.getContext("2d");
+      const cctx = confettiCanvas.getContext("2d");
+      const wrap = canvas.parentElement;
+      const cssW = Math.max(280, wrap.clientWidth || 920);
+      const cssH = Math.max(180, Math.min(wrap.clientHeight || 520, cssW * 0.56));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      [canvas, confettiCanvas].forEach((c) => {
+        c.width = Math.round(cssW * dpr);
+        c.height = Math.round(cssH * dpr);
+      });
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = cssW, H = cssH;
+      ctx.clearRect(0, 0, W, H);
+      cctx.clearRect(0, 0, W, H);
+
+      if (!dance.confetti.length) spawnConfetti(W, H);
+
+      const cols = 4, rows = 5;
+      const gap = 6;
+      const cellW = (W - gap * (cols - 1)) / cols;
+      const cellH = (H - gap * (rows - 1)) / rows;
+      dance.layout = { cols, rows, gap, cellW, cellH };
+      const t = ((ts || performance.now()) - dance.t0) / 1000;
+      const room = dance.roomImg;
+      const dt = dance.lastTs ? Math.min(0.05, (ts - dance.lastTs) / 1000) : 1 / 60;
+      dance.lastTs = ts || performance.now();
+      updateTravelers(dt);
+
+      for (let i = 0; i < 20; i++) {
+        const c = i % cols;
+        const r = Math.floor(i / cols);
+        const x = c * (cellW + gap);
+        const y = r * (cellH + gap);
+        if (room && room.complete) {
+          ctx.drawImage(room, x, y, cellW, cellH);
+        } else {
+          ctx.fillStyle = "#18152F";
+          ctx.fillRect(x, y, cellW, cellH);
+          ctx.strokeStyle = "#9C98BC";
+          ctx.strokeRect(x + 0.5, y + 0.5, cellW - 1, cellH - 1);
+        }
+
+        const cast = dance.rooms[i] || [];
+        const n = Math.max(2, cast.length);
+        cast.forEach((img, pi) => drawCharInCell(ctx, img, x, y, cellW, cellH, pi, n, t, i));
+      }
+
+      dance.travelers.forEach((tr, ti) => {
+        if (!tr.img || !tr.img.naturalWidth) return;
+        let px, py;
+        if (tr.phase === "move") {
+          const a = roomCenter(dance.layout, tr.from);
+          const b = roomCenter(dance.layout, tr.to);
+          const u = tr.progress;
+          const ease = u * u * (3 - 2 * u);
+          px = a.x + (b.x - a.x) * ease;
+          py = a.y + (b.y - a.y) * ease - Math.sin(ease * Math.PI) * (cellH * 0.08);
+        } else {
+          const p = roomCenter(dance.layout, tr.room);
+          px = p.x + Math.sin(t * 3 + ti) * 6;
+          py = p.y + Math.sin(t * 5 + ti) * 3;
+        }
+        const targetH = cellH * 0.36;
+        const ratio = tr.img.naturalWidth / tr.img.naturalHeight;
+        let ch = targetH;
+        let cw = ch * ratio;
+        if (cw > cellW * 0.3) {
+          cw = cellW * 0.3;
+          ch = cw / ratio;
+        }
+        ctx.drawImage(tr.img, px - cw / 2, py - ch, cw, ch);
+      });
+
+      dance.confetti.forEach((p) => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        if (p.y > H + 20) {
+          p.y = -20;
+          p.x = Math.random() * W;
+        }
+        if (p.x < -20) p.x = W + 20;
+        if (p.x > W + 20) p.x = -20;
+        cctx.save();
+        cctx.translate(p.x, p.y);
+        cctx.rotate(p.rot);
+        cctx.fillStyle = p.color;
+        cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cctx.restore();
+      });
+
+      dance.raf = requestAnimationFrame(drawDanceFrame);
+    }
+
+    async function showEndScreen() {
+      document.getElementById("overlay-extra").classList.remove("open");
+      document.getElementById("form-draft").classList.remove("open");
+      document.getElementById("forge-cta-wrap").classList.add("hidden");
+      document.getElementById("checklist").classList.remove("show");
+      document.getElementById("wizard-mini").classList.remove("show");
+      document.getElementById("gold-btn").classList.remove("show");
+      document.querySelectorAll(".hud, .top-left-controls").forEach((el) => {
+        el.style.display = "none";
+      });
+      const end = document.getElementById("overlay-end");
+      end.classList.add("open");
+      S.setBanner("", "");
+      S.updateProgress(8);
+      await ensureDanceAssets();
+      dance.rooms = buildRoomCasts(dance.chars);
+      dance.travelers = buildTravelers(dance.chars);
+      dance.confetti = [];
+      dance.lastTs = 0;
+      dance.running = true;
+      dance.t0 = performance.now();
+      cancelAnimationFrame(dance.raf);
+      dance.raf = requestAnimationFrame(drawDanceFrame);
+    }
+
+    function escapeHtml(v) {
+      return String(v == null ? "" : v)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function reviewQ(label, value) {
+      return '<div class="review-row"><span class="review-q">' + escapeHtml(label) + "</span> " +
+        escapeHtml(value == null || value === "" ? "—" : value) + "</div>";
+    }
+
+    function reviewSection(title) {
+      return '<div class="review-section">' + escapeHtml(title) + "</div>";
+    }
+
+    function buildReviewText() {
+      S.syncStateFromDom(state);
+      const obj = currentObject();
+      const color = currentColor();
+      const members = (state.members || []).map((m, i) =>
+        (i + 1) + ". " + (m.name || "—") + (m.telegram ? " (" + m.telegram + ")" : "")
+      ).join("\n") || "—";
+      const moods = Array.isArray(state.wishMoods) ? state.wishMoods.join(", ") : (state.wishMood || "—");
+      const formats = Array.isArray(state.formatTags) ? state.formatTags.join(", ") : "—";
+      return [
+        reviewSection("Lead"),
+        reviewQ("Name:", state.leadName),
+        reviewQ("Telegram:", state.leadTelegram),
+        reviewQ("Email:", state.leadEmail),
+        reviewQ("Links:", state.leadLinks),
+        reviewQ("Character:", state.characterId),
+        reviewSection("Team"),
+        reviewQ("Teammates:", members),
+        reviewSection("Big Idea"),
+        reviewQ("Wish title:", state.wishName),
+        reviewQ("Mood:", moods),
+        reviewQ("Meaning:", state.wishMeaning),
+        reviewQ("Development:", state.developmentStage),
+        reviewQ("Formats:", formats + (state.formatOther ? " / " + state.formatOther : "")),
+        reviewSection("Process"),
+        reviewQ("Atmosphere / guest path:", state.roomConcept),
+        reviewQ("Ritual / interaction:", state.ritualDescription),
+        reviewSection("Object"),
+        reviewQ("Sample:", obj.title || state.wishSample),
+        reviewQ("Color:", color.title || state.palette),
+        reviewQ("Custom description:", state.wishPrompt),
+        reviewSection("Anything else (optional)"),
+        reviewQ("Notes:", state.extraNotes)
+      ].join("");
+    }
+
+    function openReview() {
+      document.getElementById("review-body").innerHTML = buildReviewText();
+      document.getElementById("overlay-review").classList.add("open");
+    }
+
+    function closeForm(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("open");
+      if (id === "form-draft" || id === "overlay-extra") {
+        document.getElementById("forge-cta-wrap").classList.remove("hidden");
+        S.setBanner("");
+        S.setSceneHint("Draft your wish object");
+        S.updateProgress();
+      }
     }
 
     async function submitApplication() {
@@ -451,6 +867,7 @@
       const color = currentColor();
       state.wishSample = obj.id;
       state.wishImage = obj.src;
+      state.submittedAt = new Date().toISOString();
       if (!S.escapeText(state.wishPrompt)) {
         state.wishPrompt = "Selected render: " + obj.title + " · color " + color.title;
       }
@@ -468,26 +885,13 @@
         wishPrompt: state.wishPrompt, extraNotes: state.extraNotes,
         wishImage: state.wishImage
       };
-      S.openOverlay("overlay-end");
-      document.getElementById("form-draft").classList.remove("open");
-      const status = document.getElementById("submit-status");
-      status.textContent = "Our team will contact you soon.";
-      if (!SHEETS_WEBAPP_URL) {
-        try { localStorage.setItem(S.STORAGE_KEY + "-last-submit", JSON.stringify(payload)); } catch (e) {}
-        console.log("Tanits Toon application payload", payload);
-        return;
-      }
-      try {
-        const res = await fetch(SHEETS_WEBAPP_URL, {
-          method: "POST", mode: "cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json().catch(() => ({ ok: res.ok }));
-        if (!res.ok || data.ok === false) throw new Error(data.error || "Submit failed");
-      } catch (e) {
-        try { localStorage.setItem(S.STORAGE_KEY + "-last-submit", JSON.stringify(payload)); } catch (err) {}
-        console.error(e);
+      await showEndScreen();
+      const result = await S.submitApplicationPayload(payload);
+      if (!result.ok) {
+        console.warn("Queued for retry on next reload:", result.error);
+        if (!S.SHEETS_WEBAPP_URL) {
+          console.warn("Paste your Apps Script Web App URL into shared.js → SHEETS_WEBAPP_URL");
+        }
       }
     }
 
@@ -500,8 +904,27 @@
     document.getElementById("draft-next-btn").addEventListener("click", openExtra);
     document.getElementById("extra-back-btn").addEventListener("click", backToDraft);
     document.getElementById("submit-btn").addEventListener("click", submitApplication);
+    document.getElementById("review-btn").addEventListener("click", openReview);
+    document.getElementById("review-close").addEventListener("click", () => {
+      document.getElementById("overlay-review").classList.remove("open");
+    });
+    document.getElementById("review-done-btn").addEventListener("click", () => {
+      document.getElementById("overlay-review").classList.remove("open");
+    });
+    document.getElementById("extra-notes").addEventListener("input", () => {
+      const notes = document.getElementById("extra-notes");
+      document.getElementById("extra-count").textContent = (notes.value || "").length + " / 1500";
+    });
     document.getElementById("object-prev-btn").addEventListener("click", () => shiftObject(-1));
     document.getElementById("object-next-btn").addEventListener("click", () => shiftObject(1));
+    document.querySelectorAll("[data-close-form]").forEach((btn) => {
+      btn.addEventListener("click", () => closeForm(btn.getAttribute("data-close-form")));
+    });
+    document.getElementById("play-again-btn").addEventListener("click", () => {
+      dance.running = false;
+      cancelAnimationFrame(dance.raf);
+      S.clearState();
+    });
 
     document.getElementById("instructions-body").textContent = S.WIZARD_INSTRUCTIONS;
     document.getElementById("check-object").addEventListener("click", openDraft);
@@ -540,8 +963,9 @@
     });
 
     S.wireChrome();
-    S.setBanner("Wish Forge", "Craft the object guests take home");
-    S.updateHud("3 · forge", "Draft your wish object");
+    S.setBanner("");
+    S.setSceneHint("Draft your wish object");
+    S.updateProgress();
   })();
   </script>
 </body>
