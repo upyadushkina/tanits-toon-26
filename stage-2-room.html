@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stage 2 · Design Your Room · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=23">
+  <link rel="stylesheet" href="design.css?v=24">
   <style>
     body.game-page { background: var(--page-bg); }
 
@@ -299,13 +299,61 @@
       font-size: 16px;
     }
 
-    @media (max-width: 900px) {
-      .side-form { width: min(340px, calc(100vw - 32px)); }
-      .comic-bubble { max-width: min(420px, 88vw); font-size: 17px; }
-      .comic-actions .pill-btn { min-height: 36px; font-size: 16px; }
-      .wizard-mini { width: min(160px, 36vw); }
-      .gold-btn { width: min(100px, 28vw); top: 150px; }
-      .forge-cta { top: 120px; }
+    @media (max-width: 900px), (pointer: coarse) {
+      .stage-banner {
+        top: calc(var(--chrome-top, 10px) + 62px) !important;
+        max-width: min(720px, calc(100vw - 24px));
+      }
+      .side-form {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        width: min(420px, calc(100vw - 24px));
+        top: calc(var(--chrome-top, 10px) + 96px);
+        bottom: calc(var(--chrome-bottom, 12px) + var(--touch-stack, 132px));
+      }
+      .comic-bubble {
+        max-width: min(420px, calc(100vw - 24px));
+        font-size: 15px;
+        padding: 14px 14px 12px;
+      }
+      .comic-actions .pill-btn { min-height: 36px; font-size: 15px; }
+      .wizard-mini {
+        width: 72px;
+        bottom: calc(var(--chrome-bottom, 12px) + var(--touch-stack, 132px));
+        right: max(10px, env(safe-area-inset-right));
+      }
+      .gold-btn {
+        top: calc(var(--chrome-top, 10px) + 148px);
+        left: max(10px, env(safe-area-inset-left));
+        right: auto;
+        width: 56px;
+      }
+      .gold-btn img { max-height: 48px; }
+      .checklist-road {
+        padding-inline: 8px;
+      }
+      .zoom-hud {
+        right: max(10px, env(safe-area-inset-right));
+        bottom: calc(var(--chrome-bottom, 12px) + var(--touch-stack, 132px) + 56px);
+      }
+      .forge-cta {
+        top: calc(var(--chrome-top, 10px) + 150px);
+        max-width: calc(100vw - 24px);
+      }
+      .forge-cta .pill-btn {
+        font-size: 13px;
+        padding: 10px 14px;
+        white-space: normal;
+        text-align: center;
+      }
+      .budget-popup {
+        left: 50% !important;
+        right: auto !important;
+        top: 50% !important;
+        transform: translate(-50%, -50%);
+        max-width: min(340px, calc(100vw - 28px));
+      }
     }
   </style>
 </head>
@@ -452,7 +500,7 @@
     </div>
   </div>
 
-  <script src="shared.js?v=22"></script>
+  <script src="shared.js?v=24"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -549,6 +597,17 @@
 
     let W = 0, H = 0, dpr = 1, lastTs = 0;
     const BANNER_BOTTOM = 168;
+
+    function isNarrow() {
+      return W <= 900 || (S.isMobileViewport && S.isMobileViewport());
+    }
+    function chromeTopPad(listOpen) {
+      if (!isNarrow()) return BANNER_BOTTOM;
+      return listOpen ? 150 : 118;
+    }
+    function chromeBottomPad() {
+      return isNarrow() ? 150 : 64;
+    }
     const ROOM_SCALE = 1.2;
     const WIZARD_SCALE = 0.325; // 0.3× bigger than previous 0.25
     const ZOOM_MIN = 0.22;
@@ -564,25 +623,30 @@
     }
 
     function layoutStage() {
-      const top = BANNER_BOTTOM;
-      const bottomPad = 64;
+      const listOpen = document.getElementById("checklist").classList.contains("show");
+      const top = chromeTopPad(listOpen);
+      const bottomPad = chromeBottomPad();
+      const narrow = isNarrow();
       const withWizard = wizardVisible();
       // Keep Wizard on the left once checklist/gold appear (speech 4–5)
-      const wizardLeft = game.speechIndex >= 3 || game.phase === "s4" || game.phase === "s5";
-      const listOpen = document.getElementById("checklist").classList.contains("show");
+      const wizardLeft = game.speechIndex >= 3 || game.phase === "s4" || game.phase === "s5" || narrow;
       // Slim side margins so the room stays large and centered
-      const rightStrip = (withWizard && !wizardLeft)
-        ? Math.min(220, Math.max(150, W * 0.18))
-        : (listOpen ? Math.min(200, W * 0.2) : (exploreActive() ? Math.min(180, W * 0.14) : 20));
-      const leftPad = (withWizard && wizardLeft)
-        ? Math.min(220, Math.max(150, W * 0.18))
-        : (exploreActive() ? Math.min(180, W * 0.14) : 20);
+      const rightStrip = narrow
+        ? (exploreActive() ? 12 : 10)
+        : ((withWizard && !wizardLeft)
+          ? Math.min(220, Math.max(150, W * 0.18))
+          : (listOpen ? Math.min(200, W * 0.2) : (exploreActive() ? Math.min(180, W * 0.14) : 20)));
+      const leftPad = narrow
+        ? (withWizard ? Math.min(110, W * 0.22) : 10)
+        : ((withWizard && wizardLeft)
+          ? Math.min(220, Math.max(150, W * 0.18))
+          : (exploreActive() ? Math.min(180, W * 0.14) : 20));
       let availW = W - rightStrip - leftPad - 12;
       let availH = H - top - bottomPad;
 
       // Bigger room, always centered on screen
-      const boost = withWizard ? 1.35 : 1.45;
-      availW = Math.min(W - 40, availW * boost);
+      const boost = narrow ? (withWizard ? 1.15 : 1.25) : (withWizard ? 1.35 : 1.45);
+      availW = Math.min(W - 24, availW * boost);
       availH = Math.min(H - top - bottomPad, availH * boost);
 
       let img = imgs.room;
@@ -604,19 +668,27 @@
 
       const wizFeet = roomRect.bottom - rh * 0.02;
       // Leave room for the speech bubble above the wizard
-      const headClear = listOpen ? 380 : Math.max(BANNER_BOTTOM + 180, H * 0.46);
-      const baseH = Math.max(90, Math.min(rh * 0.88, H * 0.64, wizFeet - headClear));
+      const headClear = narrow
+        ? (listOpen ? top + 56 : top + 24)
+        : (listOpen ? 380 : Math.max(BANNER_BOTTOM + 180, H * 0.46));
+      const baseH = Math.max(70, Math.min(rh * (narrow ? 0.7 : 0.88), H * (narrow ? 0.42 : 0.64), wizFeet - headClear));
       const wizH = baseH * WIZARD_SCALE;
       const wizImg = imgs.wizard;
       const wizW = wizImg && wizImg.complete
         ? wizH * (wizImg.naturalWidth / wizImg.naturalHeight)
         : wizH * 0.55;
-      const bubbleW = Math.min(560, Math.max(320, W * 0.4));
+      const bubbleW = narrow
+        ? Math.min(W - 24, Math.max(240, W * 0.9))
+        : Math.min(560, Math.max(320, W * 0.4));
       let wizX;
       if (wizardLeft) {
         // Keep Wizard + bubble on the left so checklist / gold stay clear
-        wizX = Math.max(16 + wizW / 2, Math.min(roomRect.left - 8 - wizW / 2, bubbleW / 2 + 24));
-        if (wizX + bubbleW / 2 > W * 0.55) wizX = Math.max(bubbleW / 2 + 16, W * 0.28);
+        if (narrow) {
+          wizX = Math.max(wizW / 2 + 8, Math.min(roomRect.left + wizW * 0.15, W * 0.28));
+        } else {
+          wizX = Math.max(16 + wizW / 2, Math.min(roomRect.left - 8 - wizW / 2, bubbleW / 2 + 24));
+          if (wizX + bubbleW / 2 > W * 0.55) wizX = Math.max(bubbleW / 2 + 16, W * 0.28);
+        }
       } else {
         wizX = Math.min(
           W - Math.max(16 + wizW / 2, bubbleW / 2 + 16),
@@ -793,20 +865,23 @@
       const bubble = document.getElementById("comic-bubble");
       if (!bubble.classList.contains("show") || !anchor) return;
       const listOpen = document.getElementById("checklist").classList.contains("show");
-      const minTop = listOpen ? 302 : BANNER_BOTTOM;
+      const narrow = isNarrow();
+      const minTop = chromeTopPad(listOpen) + (narrow && listOpen ? 8 : 0);
       const clearAboveWizard = 14;
 
       // Full text always visible in the bubble; may overlap the room, never the Wizard.
-      const bubbleW = Math.min(560, Math.max(320, W * 0.4));
+      const bubbleW = narrow
+        ? Math.min(W - 24, Math.max(240, W * 0.9))
+        : Math.min(560, Math.max(320, W * 0.4));
       bubble.style.maxWidth = bubbleW + "px";
       bubble.style.width = bubbleW + "px";
-      bubble.style.maxHeight = "none";
-      bubble.style.overflow = "visible";
+      bubble.style.maxHeight = narrow ? Math.min(H * 0.42, anchor.top - minTop - 8) + "px" : "none";
+      bubble.style.overflow = narrow ? "auto" : "visible";
 
-      const bubbleH = Math.max(bubble.offsetHeight || 160, 140);
+      const bubbleH = Math.max(bubble.offsetHeight || 160, narrow ? 120 : 140);
       // Center the bubble on the wizard so the wizard stands under the bubble center
-      let left = anchor.x - bubbleW / 2;
-      left = Math.min(W - bubbleW - 16, Math.max(16, left));
+      let left = narrow ? (W - bubbleW) / 2 : (anchor.x - bubbleW / 2);
+      left = Math.min(W - bubbleW - 12, Math.max(12, left));
       let top = anchor.top - clearAboveWizard - bubbleH;
       if (top < minTop) top = minTop;
       // Keep bottom edge above the wizard
@@ -1129,7 +1204,9 @@
       const totalW = cols * cellW + (cols - 1) * gap;
       const totalH = rows * cellH + (rows - 1) * gap;
       const originX = (W - totalW) / 2;
-      const originY = BANNER_BOTTOM + (H - BANNER_BOTTOM - 64 - totalH) / 2;
+      const topPad = chromeTopPad(false);
+      const bottomPad = chromeBottomPad();
+      const originY = topPad + (H - topPad - bottomPad - totalH) / 2;
       const playerIdx = 9; // near center of 20
 
       for (let i = 0; i < 20; i++) {
@@ -1165,7 +1242,9 @@
       const rw = roomRect.w * Math.min(1.15, z);
       const rh = roomRect.h * Math.min(1.15, z);
       const left = (W - rw) / 2;
-      const topY = BANNER_BOTTOM + (H - BANNER_BOTTOM - 64 - rh) / 2;
+      const topPad = chromeTopPad(false);
+      const bottomPad = chromeBottomPad();
+      const topY = topPad + (H - topPad - bottomPad - rh) / 2;
       const rect = { left, top: topY, w: rw, h: rh, right: left + rw, bottom: topY + rh };
       if (img) drawTransparentImage(img, rect.left, rect.top, rect.w, rect.h);
       game.roomRect = rect;
