@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stage 3 · Wish Forge · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=29">
+  <link rel="stylesheet" href="design.css?v=31">
   <style>
     body.game-page { background: var(--page-bg); }
 
@@ -349,10 +349,9 @@
       <button class="panel-close" type="button" data-close-form="overlay-extra" aria-label="Close">×</button>
       <div class="eyebrow">Almost done</div>
       <h2>Anything else?</h2>
-      <p class="copy">Here you can add any specific technical needs, sound, safety requirements — whatever we should know</p>
+      <p class="copy">Here you can add any specific technical needs, sound, safety requirements — whatever we should know. Or feel free to ask us any questions</p>
       <div class="field">
-        <label for="extra-notes">optional</label>
-        <textarea id="extra-notes" data-bind="extraNotes" maxlength="1500" placeholder="optional"></textarea>
+        <textarea id="extra-notes" data-bind="extraNotes" maxlength="1500" placeholder="" aria-label="Anything else"></textarea>
         <div class="char-count" id="extra-count">0 / 1500</div>
       </div>
       <div class="actions" style="justify-content:space-between;margin-top:12px;flex-wrap:wrap;gap:8px">
@@ -390,7 +389,7 @@ Your application was submitted to the hosq team. We will contact you around the 
     </div>
   </div>
 
-  <script src="shared.js?v=29"></script>
+  <script src="shared.js?v=31"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -848,9 +847,11 @@ Your application was submitted to the hosq team. We will contact you around the 
       return [
         reviewSection("Lead"),
         reviewQ("Name:", state.leadName),
+        reviewQ("Phone:", state.leadPhone),
         reviewQ("Telegram:", state.leadTelegram),
         reviewQ("Email:", state.leadEmail),
         reviewQ("Links:", state.leadLinks),
+        reviewQ("Based:", state.leadLocation),
         reviewQ("Character:", state.characterId),
         reviewSection("Team"),
         reviewQ("Teammates:", members),
@@ -861,8 +862,7 @@ Your application was submitted to the hosq team. We will contact you around the 
         reviewQ("Development:", state.developmentStage),
         reviewQ("Formats:", formats + (state.formatOther ? " / " + state.formatOther : "")),
         reviewSection("Process"),
-        reviewQ("Atmosphere / guest path:", state.roomConcept),
-        reviewQ("Ritual / interaction:", state.ritualDescription),
+        reviewQ("What will happen?:", state.roomConcept),
         reviewSection("Object"),
         reviewQ("Sample:", obj.title || state.wishSample),
         reviewQ("Color:", color.title || state.palette),
@@ -902,8 +902,9 @@ Your application was submitted to the hosq team. We will contact you around the 
       S.saveState(state);
       const payload = {
         submittedAt: new Date().toISOString(),
-        leadName: state.leadName, leadTelegram: state.leadTelegram,
+        leadName: state.leadName, leadPhone: state.leadPhone, leadTelegram: state.leadTelegram,
         leadEmail: state.leadEmail, leadLinks: state.leadLinks,
+        leadLocation: state.leadLocation,
         characterId: state.characterId, members: state.members,
         developmentStage: state.developmentStage,
         formatTags: state.formatTags, formatOther: state.formatOther,
