@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stage 3 · Wish Forge · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=28">
+  <link rel="stylesheet" href="design.css?v=29">
   <style>
     body.game-page { background: var(--page-bg); }
 
@@ -390,7 +390,7 @@ Your application was submitted to the hosq team. We will contact you around the 
     </div>
   </div>
 
-  <script src="shared.js?v=28"></script>
+  <script src="shared.js?v=29"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -933,7 +933,11 @@ Your application was submitted to the hosq team. We will contact you around the 
     document.getElementById("draft-next-btn").addEventListener("click", openExtra);
     document.getElementById("extra-back-btn").addEventListener("click", backToDraft);
     document.getElementById("submit-btn").addEventListener("click", submitApplication);
-    document.getElementById("review-btn").addEventListener("click", openReview);
+    document.getElementById("review-btn").addEventListener("click", () => {
+      // Same editable review as the top-right "review application" control
+      if (typeof S.openGlobalReview === "function") S.openGlobalReview();
+      else openReview();
+    });
     document.getElementById("review-close").addEventListener("click", () => {
       document.getElementById("overlay-review").classList.remove("open");
     });
