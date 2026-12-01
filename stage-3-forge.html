@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Stage 3 · Wish Forge · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=31">
+  <title>Tanits Toon '26 Open-call</title>
+  <link rel="stylesheet" href="design.css?v=32">
   <style>
     body.game-page { background: var(--page-bg); }
 
@@ -257,7 +257,7 @@
     <button id="restart-btn" class="top-btn" type="button">restart</button>
   </div>
   <div class="top-right-controls">
-    <button id="fullscreen-btn" class="top-btn" type="button">full screen</button>
+    <button id="fullscreen-btn" class="top-btn top-btn-icon" type="button" aria-label="Enter full screen" title="Full screen">⛶</button>
     <img class="header-logo" src="hosq_logo.png" alt="hosq">
   </div>
 
@@ -389,7 +389,7 @@ Your application was submitted to the hosq team. We will contact you around the 
     </div>
   </div>
 
-  <script src="shared.js?v=31"></script>
+  <script src="shared.js?v=32"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -851,7 +851,6 @@ Your application was submitted to the hosq team. We will contact you around the 
         reviewQ("Telegram:", state.leadTelegram),
         reviewQ("Email:", state.leadEmail),
         reviewQ("Links:", state.leadLinks),
-        reviewQ("Based:", state.leadLocation),
         reviewQ("Character:", state.characterId),
         reviewSection("Team"),
         reviewQ("Teammates:", members),
@@ -904,7 +903,6 @@ Your application was submitted to the hosq team. We will contact you around the 
         submittedAt: new Date().toISOString(),
         leadName: state.leadName, leadPhone: state.leadPhone, leadTelegram: state.leadTelegram,
         leadEmail: state.leadEmail, leadLinks: state.leadLinks,
-        leadLocation: state.leadLocation,
         characterId: state.characterId, members: state.members,
         developmentStage: state.developmentStage,
         formatTags: state.formatTags, formatOther: state.formatOther,
