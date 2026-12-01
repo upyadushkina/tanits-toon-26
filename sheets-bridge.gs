@@ -63,10 +63,15 @@ function doGet(e) {
       appendApplication_(data);
       return json_({ ok: true, written: true });
     }
+    var ss = SpreadsheetApp.openById(SHEET_ID);
+    var sheet = ss.getSheetByName(SHEET_NAME);
     return json_({
       ok: true,
       service: 'Tanits Toon Room of Wishes bridge',
-      ready: true
+      ready: true,
+      sheetName: SHEET_NAME,
+      sheetUrl: ss.getUrl(),
+      rows: sheet ? Math.max(0, sheet.getLastRow() - 1) : 0
     });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
