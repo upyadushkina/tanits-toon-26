@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Stage 2 · Design Your Room · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=31">
+  <title>Tanits Toon '26 Open-call</title>
+  <link rel="stylesheet" href="design.css?v=32">
   <style>
     body.game-page { background: var(--page-bg); }
 
@@ -370,7 +370,7 @@
     <button id="restart-btn" class="top-btn" type="button">restart</button>
   </div>
   <div class="top-right-controls">
-    <button id="fullscreen-btn" class="top-btn" type="button">full screen</button>
+    <button id="fullscreen-btn" class="top-btn top-btn-icon" type="button" aria-label="Enter full screen" title="Full screen">⛶</button>
     <img class="header-logo" src="hosq_logo.png" alt="hosq">
   </div>
 
@@ -440,7 +440,7 @@
       <div class="section-label">Wish title</div>
       <div class="field-grid one">
         <div class="field">
-          <input id="wish-name" data-bind="wishName" type="text" placeholder="" maxlength="120" aria-label="Wish title">
+          <input id="wish-name" data-bind="wishName" type="text" placeholder="" maxlength="120" aria-label="Wish title" required>
         </div>
       </div>
       <div class="section-label">Wish mood · multi-select</div>
@@ -449,7 +449,7 @@
       <p class="copy field-hint">What does this wish mean?</p>
       <div class="field-grid one">
         <div class="field">
-          <textarea id="wish-meaning" data-bind="wishMeaning" maxlength="2000" placeholder="" aria-label="Wish meaning"></textarea>
+          <textarea id="wish-meaning" data-bind="wishMeaning" maxlength="2000" placeholder="" aria-label="Wish meaning" required></textarea>
           <div class="char-count" id="meaning-count">0 / 2000</div>
         </div>
       </div>
@@ -477,7 +477,7 @@
         <div class="field">
           <label for="room-concept">What will happen?</label>
           <p class="copy field-hint">Shortly describe the atmosphere, guest path, timing... — up to 1500 characters</p>
-          <textarea id="room-concept" data-bind="roomConcept" maxlength="1500" placeholder=""></textarea>
+          <textarea id="room-concept" data-bind="roomConcept" maxlength="1500" placeholder="" required></textarea>
           <div class="char-count" id="concept-count">0 / 1500</div>
         </div>
       </div>
@@ -504,7 +504,7 @@
     </div>
   </div>
 
-  <script src="shared.js?v=31"></script>
+  <script src="shared.js?v=32"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -1517,9 +1517,10 @@
       S.syncStateFromDom(state);
       const overlay = document.getElementById("form-idea");
       if (!S.escapeText(state.wishName)) { S.showError(overlay, "Enter a wish title."); return; }
-      if (!state.wishMoods.length) { S.showError(overlay, "Pick at least one mood."); return; }
-      if (!S.escapeText(state.wishMeaning)) { S.showError(overlay, "Describe the idea behind your room."); return; }
+      if (!state.wishMoods || !state.wishMoods.length) { S.showError(overlay, "Pick at least one mood."); return; }
+      if (!S.escapeText(state.wishMeaning)) { S.showError(overlay, "Describe the idea behind your wish."); return; }
       if (state.wishMeaning.length > 2000) { S.showError(overlay, "Keep the description under 2000 characters."); return; }
+      if (!S.escapeText(state.developmentStage)) { S.showError(overlay, "Choose how developed your idea is."); return; }
       S.showError(overlay, "");
       state.bigIdeaDone = true;
       S.saveState(state);
@@ -1531,11 +1532,11 @@
     document.getElementById("process-ready-btn").addEventListener("click", () => {
       S.syncStateFromDom(state);
       const overlay = document.getElementById("form-process");
-      if (!state.formatTags.length) { S.showError(overlay, "Pick at least one creative form."); return; }
+      if (!state.formatTags || !state.formatTags.length) { S.showError(overlay, "Pick at least one creative form."); return; }
       if (state.formatTags.includes("other") && !S.escapeText(state.formatOther)) {
         S.showError(overlay, "Describe your other form."); return;
       }
-      if (!S.escapeText(state.roomConcept)) { S.showError(overlay, "Describe atmosphere / guest path."); return; }
+      if (!S.escapeText(state.roomConcept)) { S.showError(overlay, "Describe what will happen."); return; }
       S.showError(overlay, "");
       state.processDone = true;
       S.saveState(state);
