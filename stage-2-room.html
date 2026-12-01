@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stage 2 · Design Your Room · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=28">
+  <link rel="stylesheet" href="design.css?v=31">
   <style>
     body.game-page { background: var(--page-bg); }
 
@@ -437,18 +437,19 @@
       <div class="eyebrow">Stage 2 · Big Idea</div>
       <h2>Big Idea</h2>
       <div class="error" data-error></div>
+      <div class="section-label">Wish title</div>
       <div class="field-grid one">
         <div class="field">
-          <label for="wish-name">Wish title</label>
-          <input id="wish-name" data-bind="wishName" type="text" placeholder="Let Go / Speak / Hear" maxlength="120">
+          <input id="wish-name" data-bind="wishName" type="text" placeholder="" maxlength="120" aria-label="Wish title">
         </div>
       </div>
       <div class="section-label">Wish mood · multi-select</div>
       <div class="chip-row" id="mood-row"></div>
+      <div class="section-label">Describe the idea behind your wish</div>
+      <p class="copy field-hint">What does this wish mean?</p>
       <div class="field-grid one">
         <div class="field">
-          <label for="wish-meaning">Describe the idea behind your room? What does this wish mean?</label>
-          <textarea id="wish-meaning" data-bind="wishMeaning" maxlength="2000" placeholder="Up to 2000 characters..."></textarea>
+          <textarea id="wish-meaning" data-bind="wishMeaning" maxlength="2000" placeholder="" aria-label="Wish meaning"></textarea>
           <div class="char-count" id="meaning-count">0 / 2000</div>
         </div>
       </div>
@@ -474,14 +475,10 @@
       </div>
       <div class="field-grid one">
         <div class="field">
-          <label for="room-concept">Shortly describe the atmosphere, guest path, timing...</label>
-          <textarea id="room-concept" data-bind="roomConcept" maxlength="1500" placeholder="Up to 1500 characters..."></textarea>
+          <label for="room-concept">What will happen?</label>
+          <p class="copy field-hint">Shortly describe the atmosphere, guest path, timing... — up to 1500 characters</p>
+          <textarea id="room-concept" data-bind="roomConcept" maxlength="1500" placeholder=""></textarea>
           <div class="char-count" id="concept-count">0 / 1500</div>
-        </div>
-        <div class="field">
-          <label for="ritual-description">Ritual / guest interaction — What will a guest do?</label>
-          <textarea id="ritual-description" data-bind="ritualDescription" maxlength="1500" placeholder="Up to 1500 characters..."></textarea>
-          <div class="char-count" id="ritual-count">0 / 1500</div>
         </div>
       </div>
       <div class="actions">
@@ -507,7 +504,7 @@
     </div>
   </div>
 
-  <script src="shared.js?v=28"></script>
+  <script src="shared.js?v=31"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -569,7 +566,8 @@
           x: side * (0.28 + rank * 0.22),
           z: 0.10 + (i % 3) * 0.06,
           characterId: matePool[i % matePool.length],
-          delay: 0.18 + i * 0.1
+          delay: 0.42 + i * 0.28,
+          trail: []
         };
       });
     }
@@ -635,16 +633,17 @@
       const bottomPad = chromeBottomPad();
       const narrow = isNarrow();
       const withWizard = wizardVisible();
-      // Keep Wizard on the left once checklist/gold appear (speech 4–5)
-      const wizardLeft = game.speechIndex >= 3 || game.phase === "s4" || game.phase === "s5" || narrow;
+      // Mobile: keep Wizard on the right at the start (clear of touch pad).
+      // Only move Wizard left once checklist/gold appear (speech 4–5).
+      const wizardLeft = game.speechIndex >= 3 || game.phase === "s4" || game.phase === "s5";
       // Slim side margins so the room stays large and centered
       const rightStrip = narrow
-        ? (exploreActive() ? 12 : 10)
+        ? ((withWizard && !wizardLeft) ? Math.min(120, W * 0.24) : (exploreActive() ? 12 : 10))
         : ((withWizard && !wizardLeft)
           ? Math.min(220, Math.max(150, W * 0.18))
           : (listOpen ? Math.min(200, W * 0.2) : (exploreActive() ? Math.min(180, W * 0.14) : 20)));
       const leftPad = narrow
-        ? (withWizard ? Math.min(110, W * 0.22) : 10)
+        ? ((withWizard && wizardLeft) ? Math.min(110, W * 0.22) : 10)
         : ((withWizard && wizardLeft)
           ? Math.min(220, Math.max(150, W * 0.18))
           : (exploreActive() ? Math.min(180, W * 0.14) : 20));
@@ -696,6 +695,9 @@
           wizX = Math.max(16 + wizW / 2, Math.min(roomRect.left - 8 - wizW / 2, bubbleW / 2 + 24));
           if (wizX + bubbleW / 2 > W * 0.55) wizX = Math.max(bubbleW / 2 + 16, W * 0.28);
         }
+      } else if (narrow) {
+        // Mobile beginning: Wizard on the right; player walks bottom-left
+        wizX = Math.min(W - wizW / 2 - 10, Math.max(roomRect.right - wizW * 0.2, W * 0.72));
       } else {
         wizX = Math.min(
           W - Math.max(16 + wizW / 2, bubbleW / 2 + 16),
@@ -921,6 +923,7 @@
     }
 
     function hideComic() {
+      stopWizardVoice();
       document.getElementById("comic-bubble").classList.remove("show");
       document.getElementById("center-zoom").classList.remove("show");
     }
@@ -991,6 +994,26 @@
       return { phase: "s5", scene: "room", checklist: true, gold: true };
     }
 
+    let wizardVoice = null;
+    function stopWizardVoice() {
+      if (!wizardVoice) return;
+      try {
+        wizardVoice.pause();
+        wizardVoice.currentTime = 0;
+      } catch (e) {}
+      wizardVoice = null;
+    }
+    function playWizardVoice(index) {
+      stopWizardVoice();
+      const n = Math.max(1, Math.min(5, (index | 0) + 1));
+      const audio = new Audio("assets/wizard-" + n + ".mp3");
+      audio.loop = false;
+      audio.preload = "auto";
+      wizardVoice = audio;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    }
+
     function showSpeech(index) {
       game.speechIndex = Math.max(0, Math.min(SPEECH.length - 1, index));
       const meta = speechPhaseForIndex(game.speechIndex);
@@ -1005,6 +1028,7 @@
       showGoldBtn(meta.gold);
       if (meta.checklist) updateChecklistUI();
       showComic(SPEECH[game.speechIndex], lastWizardAnchor);
+      playWizardVoice(game.speechIndex);
       // First Wizard message: offer center zoom out / zoom in control
       showCenterZoom(game.speechIndex === 0);
       S.setBanner("Design Your Room");
@@ -1031,7 +1055,9 @@
         showWizardMini(false);
         showZoomHud(false);
         S.setBanner("Design Your Room");
-        S.setSceneHint("Walk to the bottom-right to meet the Wizard");
+        S.setSceneHint(isNarrow()
+          ? "Walk to the bottom-left to meet the Wizard"
+          : "Walk to the bottom-right to meet the Wizard");
       }
       if (phase === "s1" || phase === "s2" || phase === "s3" || phase === "s4" || phase === "s5") {
         const idx = phase === "s1" ? 0 : phase === "s2" ? 1 : phase === "s3" ? 2 : phase === "s4" ? 3 : 4;
@@ -1088,8 +1114,11 @@
       return Math.hypot(dx, dz) < 0.2;
     }
 
-    /** Bottom-right of the room floor activates the Wizard */
+    /** Walk to Wizard: desktop/right side; mobile beginning uses bottom-left */
     function nearWizardSpot() {
+      if (isNarrow()) {
+        return game.player.x < -0.45 && game.player.z < 0.28;
+      }
       return game.player.x > 0.55 && game.player.z < 0.22;
     }
 
@@ -1107,13 +1136,27 @@
     }
 
     function keepTeamApart(dt) {
-      // Teammates follow with a light delay — not locked to the lead
+      // Lead trail so mates follow delayed samples (not a locked offset copy)
+      if (!game.leadTrail) game.leadTrail = [];
+      game.leadTrail.push({ x: game.player.x, z: game.player.z, t: performance.now() });
+      if (game.leadTrail.length > 120) game.leadTrail.shift();
       game.teammates.forEach((tm, i) => {
         const side = i % 2 === 0 ? -1 : 1;
         const rank = Math.floor(i / 2) + 1;
-        const targetX = game.player.x + side * (0.30 + rank * 0.24);
-        const targetZ = game.player.z + 0.05 + (i % 3) * 0.04;
-        const follow = Math.min(1, (dt || 0.016) / Math.max(0.08, tm.delay || 0.2));
+        const lagMs = (tm.delay || 0.5) * 1000;
+        const now = performance.now();
+        let sample = game.leadTrail[0];
+        for (let k = game.leadTrail.length - 1; k >= 0; k--) {
+          if (now - game.leadTrail[k].t >= lagMs) {
+            sample = game.leadTrail[k];
+            break;
+          }
+        }
+        const baseX = sample ? sample.x : game.player.x;
+        const baseZ = sample ? sample.z : game.player.z;
+        const targetX = baseX + side * (0.30 + rank * 0.24);
+        const targetZ = baseZ + 0.05 + (i % 3) * 0.04;
+        const follow = Math.min(0.18, (dt || 0.016) / Math.max(0.35, tm.delay || 0.5));
         tm.x += (targetX - tm.x) * follow;
         tm.z += (targetZ - tm.z) * follow;
         tm.x = Math.max(-0.9, Math.min(0.9, tm.x));
@@ -1335,10 +1378,8 @@
     function updateCounts() {
       const meaning = document.getElementById("wish-meaning");
       const concept = document.getElementById("room-concept");
-      const ritual = document.getElementById("ritual-description");
       if (meaning) document.getElementById("meaning-count").textContent = (meaning.value || "").length + " / 2000";
       if (concept) document.getElementById("concept-count").textContent = (concept.value || "").length + " / 1500";
-      if (ritual) document.getElementById("ritual-count").textContent = (ritual.value || "").length + " / 1500";
     }
 
     function buildMoods() {
@@ -1352,10 +1393,9 @@
         btn.textContent = mood;
         btn.addEventListener("click", () => {
           if (state.wishMoods.includes(mood)) {
-            if (state.wishMoods.length === 1) return;
             state.wishMoods = state.wishMoods.filter((m) => m !== mood);
           } else state.wishMoods = state.wishMoods.concat(mood);
-          state.wishMood = state.wishMoods[0];
+          state.wishMood = state.wishMoods[0] || "";
           S.saveState(state);
           buildMoods();
         });
@@ -1374,7 +1414,6 @@
         btn.textContent = tag;
         btn.addEventListener("click", () => {
           if (state.formatTags.includes(tag)) {
-            if (state.formatTags.length === 1) return;
             state.formatTags = state.formatTags.filter((t) => t !== tag);
           } else state.formatTags = state.formatTags.concat(tag);
           S.saveState(state);
@@ -1497,7 +1536,6 @@
         S.showError(overlay, "Describe your other form."); return;
       }
       if (!S.escapeText(state.roomConcept)) { S.showError(overlay, "Describe atmosphere / guest path."); return; }
-      if (!S.escapeText(state.ritualDescription)) { S.showError(overlay, "Describe the ritual."); return; }
       S.showError(overlay, "");
       state.processDone = true;
       S.saveState(state);
@@ -1522,7 +1560,7 @@
 
     canvas.style.cursor = "default";
 
-    ["wish-meaning", "room-concept", "ritual-description"].forEach((id) => {
+    ["wish-meaning", "room-concept"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("input", updateCounts);
     });
