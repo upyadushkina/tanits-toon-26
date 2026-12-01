@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stage 1 · Road to Jrvezh · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=23">
+  <link rel="stylesheet" href="design.css?v=24">
   <style>
     .char-picker {
       display: flex;
@@ -75,6 +75,18 @@
       width: min(860px, 100%);
       max-width: none;
       max-height: min(70vh, 720px);
+    }
+    @media (max-width: 900px), (pointer: coarse) {
+      .welcome-antar { width: min(140px, 34vw); }
+      .welcome-panel { max-height: min(62vh, 640px); padding: 16px; }
+      .char-preview-wrap {
+        width: min(180px, 42vw);
+        height: min(200px, 44vw);
+      }
+      .overlay .panel.side {
+        width: min(400px, calc(100vw - 24px));
+        margin: 0 auto;
+      }
     }
   </style>
 </head>
@@ -181,7 +193,7 @@ Space to jump.</div>
     <button class="pill-btn primary attention" id="team-ready-btn" type="button">team ready</button>
   </div>
 
-  <script src="shared.js?v=22"></script>
+  <script src="shared.js?v=24"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
