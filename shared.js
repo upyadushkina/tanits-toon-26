@@ -121,50 +121,48 @@
     if (!SHEETS_WEBAPP_URL) {
       return { ok: false, error: "SHEETS_WEBAPP_URL is empty — deploy sheets-bridge.gs and paste the Web App URL into shared.js" };
     }
-    // Apps Script web apps respond with a 302 to googleusercontent.com.
-    // Follow it explicitly so browsers don't turn the POST into a failed GET.
-    const res = await fetch(SHEETS_WEBAPP_URL, {
-      method: "POST",
-      mode: "cors",
-      redirect: "manual",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    });
 
-    if (res.type === "opaqueredirect" || res.status === 0) {
-      // CORS-hidden redirect — GAS usually already wrote the row
-      return { ok: true, data: { ok: true, opaque: true } };
+    // 1) Preferred: POST as text/plain (avoids CORS preflight)
+    try {
+      const res = await fetch(SHEETS_WEBAPP_URL, {
+        method: "POST",
+        mode: "cors",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({ ok: res.ok }));
+      if (res.ok && data.ok !== false) return { ok: true, data };
+    } catch (e) {
+      console.warn("Sheets POST failed, trying GET fallback", e);
     }
 
-    if (res.status >= 300 && res.status < 400) {
-      const loc = res.headers.get("Location");
-      if (loc) {
-        const r2 = await fetch(loc, { method: "GET", mode: "cors" });
-        const data = await r2.json().catch(() => ({ ok: r2.ok }));
-        if (data.ok === false) throw new Error(data.error || "Submit failed");
-        return { ok: true, data };
-      }
-      return { ok: true, data: { ok: true, redirected: true } };
+    // 2) Fallback: GET ?payload=... (handled by sheets-bridge.gs doGet)
+    const url = SHEETS_WEBAPP_URL +
+      (SHEETS_WEBAPP_URL.indexOf("?") >= 0 ? "&" : "?") +
+      "payload=" + encodeURIComponent(JSON.stringify(payload));
+    const res2 = await fetch(url, { method: "GET", mode: "cors", redirect: "follow" });
+    const data2 = await res2.json().catch(() => ({ ok: res2.ok }));
+    if (!res2.ok || data2.ok === false) {
+      throw new Error((data2 && data2.error) || "Submit failed");
     }
-
-    const data = await res.json().catch(() => ({ ok: res.ok }));
-    if (!res.ok || data.ok === false) {
-      throw new Error(data.error || "Submit failed");
-    }
-    return { ok: true, data };
+    return { ok: true, data: data2 };
   }
 
-  /** Queue + send. Retries happen via flushPendingSubmits on every page load. */
+  function samePayload(a, b) {
+    try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; }
+  }
+
+  /** Queue + send. Retries happen on page load and every minute. */
   async function submitApplicationPayload(payload) {
     enqueueSubmit(payload);
     try {
       await postToSheets(payload);
-      // remove matching last item if still pending
-      const list = pendingQueue().filter((p) => JSON.stringify(p) !== JSON.stringify(payload));
+      const list = pendingQueue().filter((p) => !samePayload(p, payload));
       savePendingQueue(list);
       return { ok: true };
     } catch (e) {
-      console.error("Sheets submit failed — will retry on reload", e);
+      console.error("Sheets submit failed — will retry every minute / on reload", e);
       return { ok: false, error: String(e && e.message ? e.message : e) };
     }
   }
@@ -186,6 +184,15 @@
     }
     savePendingQueue(remaining);
     return { sent, left: remaining.length };
+  }
+
+  function wireSheetsRetryLoop() {
+    // Keep trying queued applications every minute while the tab is open
+    setInterval(() => {
+      flushPendingSubmits().then((r) => {
+        if (r && r.sent) console.log("Flushed " + r.sent + " queued application(s) to Sheets");
+      }).catch(() => {});
+    }, 60000);
   }
 
   const CHAR_COUNT = 15;
@@ -711,6 +718,7 @@
     flushPendingSubmits().then((r) => {
       if (r && r.sent) console.log("Flushed " + r.sent + " queued application(s) to Sheets");
     }).catch(() => {});
+    wireSheetsRetryLoop();
 
     const restart = document.getElementById("restart-btn");
     if (restart) {
