@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stage 2 · Design Your Room · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=24">
+  <link rel="stylesheet" href="design.css?v=26">
   <style>
     body.game-page { background: var(--page-bg); }
 
@@ -299,7 +299,14 @@
       font-size: 16px;
     }
 
-    @media (max-width: 900px), (pointer: coarse) {
+    .side-form { z-index: 112; }
+    .budget-popup { z-index: 115; }
+    .instructions-modal { z-index: 115; }
+    .comic-bubble { z-index: 114; }
+    .forge-cta { z-index: 112; }
+    .center-zoom { z-index: 112; }
+
+    @media (max-width: 900px) {
       .stage-banner {
         top: calc(var(--chrome-top, 10px) + 62px) !important;
         max-width: min(720px, calc(100vw - 24px));
@@ -500,7 +507,7 @@
     </div>
   </div>
 
-  <script src="shared.js?v=24"></script>
+  <script src="shared.js?v=26"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
