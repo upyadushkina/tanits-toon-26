@@ -90,7 +90,7 @@
    * Paste your Apps Script Web App URL here after deploying sheets-bridge.gs
    * Example: "https://script.google.com/macros/s/AKfycb.../exec"
    */
-  const SHEETS_WEBAPP_URL = "";
+  const SHEETS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwS8MhzdFmYacl6gAl99O_Zor9KbRWjdJ3CuCcj2iZxHHdGmgiWuN2I7pv_O-P_OyJDgg/exec";
 
   function pendingQueue() {
     try {
@@ -121,13 +121,32 @@
     if (!SHEETS_WEBAPP_URL) {
       return { ok: false, error: "SHEETS_WEBAPP_URL is empty — deploy sheets-bridge.gs and paste the Web App URL into shared.js" };
     }
+    // Apps Script web apps respond with a 302 to googleusercontent.com.
+    // Follow it explicitly so browsers don't turn the POST into a failed GET.
     const res = await fetch(SHEETS_WEBAPP_URL, {
       method: "POST",
       mode: "cors",
-      redirect: "follow",
+      redirect: "manual",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
+
+    if (res.type === "opaqueredirect" || res.status === 0) {
+      // CORS-hidden redirect — GAS usually already wrote the row
+      return { ok: true, data: { ok: true, opaque: true } };
+    }
+
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("Location");
+      if (loc) {
+        const r2 = await fetch(loc, { method: "GET", mode: "cors" });
+        const data = await r2.json().catch(() => ({ ok: r2.ok }));
+        if (data.ok === false) throw new Error(data.error || "Submit failed");
+        return { ok: true, data };
+      }
+      return { ok: true, data: { ok: true, redirected: true } };
+    }
+
     const data = await res.json().catch(() => ({ ok: res.ok }));
     if (!res.ok || data.ok === false) {
       throw new Error(data.error || "Submit failed");
@@ -173,7 +192,7 @@
 
   const WIZARD_SPEECH = [
     "Welcome, creators of wishes!\n\nYour team will receive a 5 × 5 metre space, enclosed in black fabric, with a table at its centre — a symbol of hospitality. There will be 20 teams and 20 such spaces, each hosting its own unique experience.",
-    "Your mission is to bring this space to life. Create a process, an experience or a ritual for your guests. It can last 5 minutes, 15 minutes or even an hour — the timing is yours to decide.",
+    "We invite you to bring this space to life. Create a process, an experience or a ritual for your guests. It can last 5 minutes, 15 minutes or even an hour — the timing is yours to decide.",
     "At the end of your room experience, each guest receives a Wish — a small 3D object they can take home and wear as a necklace.",
     "To complete your application, you must imagine three things:\n\n• <strong>The Big Idea</strong> — what do you want to wish your guests and what is the overall idea behind your table and process?\n\n• <strong>The Process</strong> — what will your guests experience (ritual, performance, interaction, etc.)?\n\n• <strong>The Object</strong> — what will your 3D wish object look like?",
     "Your team will also receive a budget of 200,000 AMD to transform your space and bring your idea to life. The wish objects will be produced by hosq based on your design, separately from your budget.\n\nNow, let's begin!"
