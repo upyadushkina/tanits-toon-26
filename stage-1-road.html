@@ -82,7 +82,6 @@
   <div class="top-left-controls">
     <button id="back-btn" class="top-btn" type="button">back</button>
     <button id="restart-btn" class="top-btn" type="button">restart</button>
-    <a class="top-btn" href="design.html">design</a>
   </div>
   <div class="top-right-controls">
     <button id="fullscreen-btn" class="top-btn" type="button">full screen</button>
@@ -97,6 +96,7 @@
   <div class="hud">
     <div class="hud-pill" id="hud-stage">stage: 1 · road</div>
     <div class="hud-pill" id="hud-hint">Welcome</div>
+    <div class="hud-pill" id="hud-controls">← → move · Space jump</div>
   </div>
   <div class="toast" id="toast"></div>
 
@@ -141,7 +141,6 @@
       <div>
         <div class="eyebrow">Who are you?</div>
         <h2>Choose your character</h2>
-        <p class="copy">Scroll through the five designs, then fill in a short profile.</p>
         <div class="error" data-error></div>
         <div class="field-grid one">
           <div class="field"><label for="lead-name">Name</label><input id="lead-name" data-bind="leadName" type="text" placeholder="Your name"></div>
@@ -159,34 +158,41 @@
   <!-- Team sidebar -->
   <div class="overlay soft" id="overlay-team">
     <div class="panel side">
-      <div class="eyebrow">Choose your team</div>
-      <h2>Find your team</h2>
-      <p class="copy">Add teammates. Each one appears beside you under the tree as another character.</p>
+      <h2>Your Teammates Info</h2>
+      <p class="copy">There should be at least 2 team members for a project</p>
       <div class="error" data-error></div>
       <div class="team-chips" id="team-preview"></div>
       <div class="field-grid one">
         <div class="field"><label for="member-name">Teammate name</label><input id="member-name" type="text" placeholder="Name"></div>
         <div class="field"><label for="member-telegram">Telegram</label><input id="member-telegram" type="text" placeholder="@handle"></div>
       </div>
-      <div class="actions" style="justify-content:space-between">
-        <button class="pill-btn" id="add-member-btn" type="button">add member</button>
-        <button class="pill-btn primary" id="team-ready-btn" type="button">team ready</button>
+      <div class="actions">
+        <button class="pill-btn primary" id="add-member-btn" type="button">add member</button>
       </div>
     </div>
   </div>
 
-  <script src="shared.js?v=8"></script>
+  <div class="controls-hint" id="controls-hint">Controls:
+← → to move left and right
+↑ ↓ to move back and forward
+Space to jump.</div>
+
+  <div class="team-ready-center" id="team-ready-center">
+    <button class="pill-btn primary attention" id="team-ready-btn" type="button">team ready</button>
+  </div>
+
+  <script src="shared.js?v=17"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
     const state = S.loadState();
-    if (!state.characterId || state.characterId < 1 || state.characterId > 5) state.characterId = 1;
+    const CHAR_COUNT = S.CHAR_COUNT || 8;
+    if (!state.characterId || state.characterId < 1 || state.characterId > CHAR_COUNT) state.characterId = 1;
 
     const canvas = document.getElementById("game-canvas");
     const ctx = canvas.getContext("2d");
 
-    const CHAR_COUNT = 5;
-    const CHAR_SRCS = [1, 2, 3, 4, 5].map((n) => "assets/stage-1/character-" + n + ".png");
+    const CHAR_SRCS = Array.from({ length: CHAR_COUNT }, (_, i) => "assets/stage-1/character-" + (i + 1) + ".png");
     const charImgs = CHAR_SRCS.map((src) => {
       const img = new Image();
       img.src = src;
@@ -213,7 +219,13 @@
     let W = 0, H = 0, dpr = 1, lastTs = 0;
 
     function otherCharacterIds(leadId) {
-      return [1, 2, 3, 4, 5].filter((id) => id !== leadId);
+      return Array.from({ length: CHAR_COUNT }, (_, i) => i + 1).filter((id) => id !== leadId);
+    }
+
+    function refreshTeamReadyUI() {
+      const ready = document.getElementById("team-ready-center");
+      const show = game.mode === "paused" && (state.members || []).length >= 1;
+      ready.classList.toggle("show", show);
     }
 
     function refreshCharPreview() {
@@ -242,43 +254,104 @@
       const h = charH();
       const leadW = charSize(charImgs[state.characterId - 1], h).w;
       let cursor = leadW / 2 + 18;
+      const prev = game.teammates || [];
       game.teammates = (state.members || []).map((m, i) => {
         const characterId = pool[i % pool.length];
         const mateW = charSize(charImgs[characterId - 1], h).w;
         cursor += mateW / 2;
         const offset = cursor;
         cursor += mateW / 2 + 22;
-        return { name: m.name, characterId, offset };
+        const old = prev[i];
+        return {
+          name: m.name,
+          characterId,
+          offset,
+          // lag behind the lead for a light delay
+          x: old && typeof old.x === "number" ? old.x : game.player.x - offset,
+          delay: 0.12 + i * 0.08
+        };
       });
     }
 
-    function charSize(img, targetH) {
-      if (!img || !img.complete || !img.naturalWidth) return { w: targetH * 0.7, h: targetH };
-      const ratio = img.naturalWidth / img.naturalHeight;
-      let h = targetH;
-      let w = h * ratio;
-      // Keep wide sprites from dominating the lane
-      if (w > targetH * 1.15) {
-        w = targetH * 1.15;
-        h = w / ratio;
-      }
-      return { w, h };
+    function updateMatePositions(dt) {
+      game.teammates.forEach((tm) => {
+        const target = game.player.x - tm.offset;
+        const follow = Math.min(1, (dt || 0.016) / Math.max(0.05, tm.delay));
+        tm.x += (target - tm.x) * follow;
+      });
     }
 
-    /** Draw sprite with feet exactly on the ground line */
+    function drawNameTag(name, feetX, topY) {
+      const label = S.escapeText(name) || "friend";
+      ctx.save();
+      ctx.font = "11px Lexend, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const padX = 8;
+      const w = Math.max(36, ctx.measureText(label).width + padX * 2);
+      const h = 20;
+      const x = feetX - w / 2;
+      const y = topY - h - 6;
+      ctx.fillStyle = S.theme().bg;
+      ctx.strokeStyle = S.theme().text;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const r = 8;
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // tiny tail
+      ctx.beginPath();
+      ctx.moveTo(feetX - 5, y + h);
+      ctx.lineTo(feetX, y + h + 6);
+      ctx.lineTo(feetX + 5, y + h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = S.theme().text;
+      ctx.fillText(label, feetX, y + h / 2);
+      ctx.restore();
+    }
+
+    /** Uniform box size for every character sprite */
+    function charSize(img, targetH) {
+      const box = targetH;
+      if (!img || !img.complete || !img.naturalWidth) return { w: box * 0.7, h: box, box };
+      const ratio = img.naturalWidth / img.naturalHeight;
+      let h = box;
+      let w = h * ratio;
+      if (w > box) {
+        w = box;
+        h = w / ratio;
+      }
+      return { w, h, box };
+    }
+
+    /** Draw sprite with feet on ground; all characters share the same target height box */
     function drawCharOnGround(img, feetX, feetY, targetH, bob) {
       if (!img || !img.complete || !img.naturalWidth) return null;
-      const { w, h } = charSize(img, targetH);
-      const y = feetY - h + (bob || 0);
+      const { w, h, box } = charSize(img, targetH);
+      const y = feetY - box + (box - h) + (bob || 0);
       ctx.drawImage(img, feetX - w / 2, y, w, h);
-      return { x: feetX, y, w, h };
+      return { x: feetX, y: feetY - box + (bob || 0), w: box, h: box };
+    }
+
+    function showControlsHint(on) {
+      document.getElementById("controls-hint").classList.toggle("show", !!on);
     }
 
     function startCharacter() {
       game.mode = "character";
+      S.startIntroMusic();
       S.openOverlay("overlay-character");
-      S.setBanner("", "");
-      S.updateHud("1 · character", "Choose a character · ← →");
+      showControlsHint(false);
+      S.setBanner("Choose your character");
+      S.setSceneHint("Scroll through the designs, then fill in a short profile.");
       refreshCharPreview();
     }
 
@@ -286,6 +359,7 @@
       game.mode = "runner";
       game.runnerPhase = "team";
       game.scroll = 0;
+      game.speed = 0; // walk yourself to the glowing tree with ← →
       game.player = {
         x: 140,
         y: 0,
@@ -294,22 +368,27 @@
         walk: 0,
         characterId: state.characterId
       };
-      game.treeX = 1100;
+      game.treeX = 920;
       game.santas = [];
       game.teammates = [];
+      document.getElementById("team-ready-center").classList.remove("show");
+      showControlsHint(true);
       S.closeOverlays();
-      S.setBanner("find your team", "Run to the New Year tree 🎄");
-      S.updateHud("1 · find team", "Space — jump · reach the tree");
-      S.toast("Off you go");
+      S.startBgMusic();
+      S.setBanner("Your Team");
+      S.setSceneHint("Walk to the glowing team tree");
+      S.toast("Walk to the tree");
     }
 
     function openTeamPanel() {
       game.mode = "paused";
-      S.renderTeamPreview(state);
+      S.renderTeamPreview(state, "team-preview", refreshTeamReadyUI);
       S.showError(document.getElementById("overlay-team"), "");
       S.openOverlay("overlay-team");
-      S.setBanner("find your team", "Add your teammates beside the tree");
-      S.updateHud("1 · choose team", "Add members · then team ready");
+      refreshTeamReadyUI();
+      showControlsHint(true);
+      S.setBanner("Your Team");
+      S.setSceneHint("add you teammates");
     }
 
     function startRoadRun() {
@@ -317,18 +396,21 @@
       game.mode = "runner";
       game.runnerPhase = "road";
       game.scroll = 0;
-      game.speed = 260;
+      game.speed = 260; // dinosaur-style auto-run starts after team is ready
       game.player.x = 140;
       game.player.y = 0;
       game.player.vy = 0;
       game.player.grounded = true;
-      game.santas = [520, 780, 1040, 1320, 1620].map((x, i) => ({
+      // 1.5× longer gaps between Santas (was ~260)
+      game.santas = [520, 910, 1300, 1690, 2080].map((x, i) => ({
         x, w: 46, h: 58, passed: false, bounce: i
       }));
-      game.antarX = 2200;
+      game.antarX = 2700;
+      document.getElementById("team-ready-center").classList.remove("show");
+      showControlsHint(false);
       S.closeOverlays();
-      S.setBanner("Road to Antar", "It's not an ordinary New Year celebration, so don't get disturbed by angry Santas.");
-      S.updateHud("1 · road", "Space — jump over 🎅");
+      S.setBanner("Road to Antar");
+      S.setSceneHint("Don't get disturbed by angry Santas.");
     }
 
     function finishStage1() {
@@ -372,16 +454,27 @@
       if (p.y >= 0) { p.y = 0; p.vy = 0; p.grounded = true; }
       p.walk += dt * 12;
 
-      if (game.runnerPhase === "team" || game.runnerPhase === "road") {
-        game.scroll += game.speed * dt;
-      }
+      // ← → move (team phase: walk the world yourself; road: nudge + auto-scroll)
+      let mx = 0;
+      if (game.keys.ArrowLeft || game.keys.a || game.keys.A) mx -= 1;
+      if (game.keys.ArrowRight || game.keys.d || game.keys.D) mx += 1;
 
       if (game.runnerPhase === "team") {
+        if (mx) {
+          // Move through the world toward the glowing tree
+          game.scroll = Math.max(0, game.scroll + mx * 220 * dt);
+          p.walk += dt * 12;
+        }
         const treeScreen = game.treeX - game.scroll + 80;
-        if (treeScreen < p.x + 40) {
+        if (treeScreen < p.x + 50) {
           game.scroll = game.treeX - (p.x + 20);
           openTeamPanel();
         }
+      }
+
+      if (game.runnerPhase === "road") {
+        if (mx) p.x = Math.max(70, Math.min(W * 0.55, p.x + mx * 180 * dt));
+        game.scroll += game.speed * dt;
       }
 
       if (game.runnerPhase === "road") {
@@ -405,8 +498,8 @@
         // When Antar enters the right side of the screen, start the entrance sequence
         if (antarScreen < W - 40) {
           game.runnerPhase = "arrive";
-          S.setBanner("Antar", "Run into the building");
-          S.updateHud("1 · antar", "Keep going · enter Antar");
+          S.setBanner("Antar");
+          S.setSceneHint("Keep going · enter Antar");
         }
       }
 
@@ -498,14 +591,23 @@
 
       ctx.textBaseline = "bottom";
       ctx.textAlign = "center";
-      if (game.runnerPhase === "team" || game.scroll < game.treeX + 200) {
+      // Only one team tree — during the walk-to-tree phase (2× size)
+      if (game.runnerPhase === "team") {
         const sx = game.treeX - game.scroll + 80;
-        ctx.font = "64px serif";
-        ctx.fillText("🎄", sx, game.groundY);
-        ctx.font = "12px Lexend, sans-serif";
-        ctx.fillStyle = t.text;
-        ctx.textBaseline = "top";
-        ctx.fillText("team tree", sx, game.groundY + 8);
+        const pulse = 0.45 + 0.35 * Math.sin(game.anim * 4);
+        const bob = Math.sin(game.anim * 3) * 4;
+        const treeSize = 192;
+        ctx.save();
+        ctx.shadowColor = "#9C98BC";
+        ctx.shadowBlur = 28 + 18 * Math.sin(game.anim * 5);
+        ctx.globalAlpha = pulse;
+        ctx.font = treeSize + "px serif";
+        ctx.fillText("🎄", sx, game.groundY + bob);
+        ctx.restore();
+        ctx.font = treeSize + "px serif";
+        ctx.globalAlpha = 1;
+        ctx.fillText("🎄", sx, game.groundY + bob);
+        drawNameTag("team tree", sx, game.groundY - treeSize * 0.72 + bob);
         ctx.textBaseline = "bottom";
       }
 
@@ -521,7 +623,7 @@
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
 
-      // Characters share the same ground line and size; spaced so they never overlap
+      // Characters share the same ground line and size; mates lag slightly
       syncTeammates();
       const h = charH();
       const feetY = game.groundY + game.player.y;
@@ -529,10 +631,12 @@
 
       game.teammates.forEach((tm, i) => {
         const img = charImgs[tm.characterId - 1];
-        const mateBob = Math.sin(game.player.walk + i) * 2;
-        drawCharOnGround(img, game.player.x - tm.offset, feetY, h, mateBob);
+        const mateBob = Math.sin(game.player.walk * 0.9 + i) * 2;
+        const drawn = drawCharOnGround(img, tm.x, feetY, h, mateBob);
+        if (drawn) drawNameTag(tm.name, tm.x, drawn.y);
       });
-      drawCharOnGround(charImgs[game.player.characterId - 1], game.player.x, feetY, h, bob);
+      const leadDrawn = drawCharOnGround(charImgs[game.player.characterId - 1], game.player.x, feetY, h, bob);
+      if (leadDrawn) drawNameTag(state.leadName || "You", game.player.x, leadDrawn.y);
 
       // Antar at the end — drawn in the foreground so the team runs into it
       if (game.runnerPhase === "road" || game.runnerPhase === "arrive") {
@@ -556,19 +660,28 @@
           );
         }
         if (game.mode === "paused") {
-          // keep tree / teammates on the same ground line under the soft overlay
-          const sx = 80;
-          ctx.font = "64px serif";
+          // One tree behind the team panel (2× size)
+          const treeX = Math.min(W * 0.62, 420);
+          const bob = Math.sin(game.anim * 3) * 3;
+          const treeSize = 192;
+          ctx.save();
+          ctx.shadowColor = "#9C98BC";
+          ctx.shadowBlur = 22;
+          ctx.font = treeSize + "px serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "bottom";
-          ctx.fillText("🎄", sx + 200, game.groundY);
+          ctx.fillText("🎄", treeX, game.groundY + bob);
+          ctx.restore();
+          drawNameTag("team tree", treeX, game.groundY - treeSize * 0.72 + bob);
           ctx.textAlign = "left";
           ctx.textBaseline = "alphabetic";
           syncTeammates();
           const h = charH();
-          drawCharOnGround(charImgs[state.characterId - 1], 160, game.groundY, h, 0);
+          const lead = drawCharOnGround(charImgs[state.characterId - 1], 160, game.groundY, h, 0);
+          if (lead) drawNameTag(state.leadName || "You", 160, lead.y);
           game.teammates.forEach((tm) => {
-            drawCharOnGround(charImgs[tm.characterId - 1], 160 - tm.offset, game.groundY, h, 0);
+            const drawn = drawCharOnGround(charImgs[tm.characterId - 1], 160 - tm.offset, game.groundY, h, 0);
+            if (drawn) drawNameTag(tm.name, 160 - tm.offset, drawn.y);
           });
         }
       } else {
@@ -578,7 +691,10 @@
 
     function update(dt) {
       game.anim += dt;
-      if (game.mode === "runner") updateRunner(dt);
+      if (game.mode === "runner") {
+        updateRunner(dt);
+        updateMatePositions(dt);
+      }
     }
 
     function loop(ts) {
@@ -623,15 +739,18 @@
       document.getElementById("member-name").value = "";
       document.getElementById("member-telegram").value = "";
       S.saveState(state);
-      S.renderTeamPreview(state);
+      S.renderTeamPreview(state, "team-preview", refreshTeamReadyUI);
       syncTeammates();
+      refreshTeamReadyUI();
       S.showError(overlay, "");
       S.toast(name + " joined the team");
     });
     document.getElementById("team-ready-btn").addEventListener("click", () => {
-      const overlay = document.getElementById("overlay-team");
-      if (state.members.length < 1) { S.showError(overlay, "Add at least one teammate."); return; }
-      S.showError(overlay, "");
+      if ((1 + state.members.length) < 2) {
+        S.showError(document.getElementById("overlay-team"), "There should be at least 2 team members for a project.");
+        return;
+      }
+      S.showError(document.getElementById("overlay-team"), "");
       S.saveState(state);
       startRoadRun();
     });
@@ -654,16 +773,19 @@
 
     S.bindInputs(state);
     S.syncInputs(state);
-    S.renderTeamPreview(state);
+    S.renderTeamPreview(state, "team-preview", refreshTeamReadyUI);
     S.wireChrome();
     refreshCharPreview();
+    refreshTeamReadyUI();
+    showControlsHint(false);
+    S.setBanner("");
+    S.setSceneHint("");
 
     const antar = new Image();
     antar.onload = () => { game.antarImg = antar; layoutAntar(); };
     antar.src = "assets/stage-1/antar.png";
 
     resize();
-    S.updateHud("1 · welcome", "Read & press PLAY");
     requestAnimationFrame(loop);
   })();
   </script>
