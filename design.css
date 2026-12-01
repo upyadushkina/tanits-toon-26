@@ -183,12 +183,71 @@ body.touch-ui:has(.mobile-notice.show) .touch-controls {
   font-family: inherit;
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .top-btn:hover,
 .top-btn:focus-visible {
   background: var(--accent);
   color: var(--page-text);
   outline: none;
+}
+.top-btn-icon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  position: relative;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.top-btn-icon .icon-glyph {
+  display: block;
+  line-height: 1;
+  font-size: 18px;
+}
+.top-btn-icon.is-muted .icon-music-off {
+  position: relative;
+}
+.top-btn-icon.is-muted .icon-music-off::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 120%;
+  height: 2px;
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(-28deg);
+  border-radius: 2px;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.ordinary-form-btn,
+a.ordinary-form-btn {
+  background: #9C98BC !important;
+  color: #18152F !important;
+  text-decoration: none;
+}
+.ordinary-form-btn:hover,
+a.ordinary-form-btn:hover {
+  background: #D05E48 !important;
+  color: #F3F7EA !important;
+}
+.field-hint {
+  margin: 0 0 8px;
+  opacity: 0.85;
+  font-size: 13px;
 }
 
 .header-logo {
