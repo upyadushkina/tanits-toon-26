@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stage 2 · Design Your Room · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=26">
+  <link rel="stylesheet" href="design.css?v=28">
   <style>
     body.game-page { background: var(--page-bg); }
 
@@ -507,7 +507,7 @@
     </div>
   </div>
 
-  <script src="shared.js?v=26"></script>
+  <script src="shared.js?v=28"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -606,7 +606,7 @@
     const BANNER_BOTTOM = 168;
 
     function isNarrow() {
-      return W <= 900 || (S.isMobileViewport && S.isMobileViewport());
+      return W <= 900 || (S.isTouchUi && S.isTouchUi()) || (S.isMobileViewport && S.isMobileViewport());
     }
     function chromeTopPad(listOpen) {
       if (!isNarrow()) return BANNER_BOTTOM;
