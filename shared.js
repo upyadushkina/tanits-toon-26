@@ -27,6 +27,7 @@
       hat: "party",
       characterId: 1,
       members: [],
+      submittedAt: "",
       developmentStage: "concept",
       formatTags: ["interactive"],
       formatOther: "",
@@ -72,23 +73,114 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {}
+    try { updateProgress(); } catch (e) {}
   }
 
   function clearState() {
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(STORAGE_KEY + "-last-submit");
+      localStorage.removeItem(STORAGE_KEY + "-pending-submits");
+      sessionStorage.removeItem(STORAGE_KEY + "-music-started");
+      sessionStorage.removeItem(STORAGE_KEY + "-music-t");
     } catch (e) {}
   }
+
+  /**
+   * Paste your Apps Script Web App URL here after deploying sheets-bridge.gs
+   * Example: "https://script.google.com/macros/s/AKfycb.../exec"
+   */
+  const SHEETS_WEBAPP_URL = "";
+
+  function pendingQueue() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY + "-pending-submits");
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function savePendingQueue(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY + "-pending-submits", JSON.stringify(list || []));
+    } catch (e) {}
+  }
+
+  function enqueueSubmit(payload) {
+    const list = pendingQueue();
+    list.push(payload);
+    savePendingQueue(list);
+    try {
+      localStorage.setItem(STORAGE_KEY + "-last-submit", JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  async function postToSheets(payload) {
+    if (!SHEETS_WEBAPP_URL) {
+      return { ok: false, error: "SHEETS_WEBAPP_URL is empty — deploy sheets-bridge.gs and paste the Web App URL into shared.js" };
+    }
+    const res = await fetch(SHEETS_WEBAPP_URL, {
+      method: "POST",
+      mode: "cors",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({ ok: res.ok }));
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || "Submit failed");
+    }
+    return { ok: true, data };
+  }
+
+  /** Queue + send. Retries happen via flushPendingSubmits on every page load. */
+  async function submitApplicationPayload(payload) {
+    enqueueSubmit(payload);
+    try {
+      await postToSheets(payload);
+      // remove matching last item if still pending
+      const list = pendingQueue().filter((p) => JSON.stringify(p) !== JSON.stringify(payload));
+      savePendingQueue(list);
+      return { ok: true };
+    } catch (e) {
+      console.error("Sheets submit failed — will retry on reload", e);
+      return { ok: false, error: String(e && e.message ? e.message : e) };
+    }
+  }
+
+  async function flushPendingSubmits() {
+    const list = pendingQueue();
+    if (!list.length) return { sent: 0, left: 0 };
+    if (!SHEETS_WEBAPP_URL) return { sent: 0, left: list.length, error: "no url" };
+    const remaining = [];
+    let sent = 0;
+    for (const payload of list) {
+      try {
+        await postToSheets(payload);
+        sent += 1;
+      } catch (e) {
+        remaining.push(payload);
+        console.error("Pending submit still failing", e);
+      }
+    }
+    savePendingQueue(remaining);
+    return { sent, left: remaining.length };
+  }
+
+  const CHAR_COUNT = 15;
 
   const WIZARD_SPEECH = [
     "Welcome, creators of wishes!\n\nYour team will receive a 5 × 5 metre space, enclosed in black fabric, with a table at its centre — a symbol of hospitality. There will be 20 teams and 20 such spaces, each hosting its own unique experience.",
     "Your mission is to bring this space to life. Create a process, an experience or a ritual for your guests. It can last 5 minutes, 15 minutes or even an hour — the timing is yours to decide.",
     "At the end of your room experience, each guest receives a Wish — a small 3D object they can take home and wear as a necklace.",
-    "To complete your application, you must imagine three things:\n\n• The Big Idea — what do you want to wish your guests and what is the overall idea behind your table and process?\n• The Process — what will your guests experience (ritual, performance, interaction, etc.)?\n• The Object — what will your 3D wish object look like?",
+    "To complete your application, you must imagine three things:\n\n• <strong>The Big Idea</strong> — what do you want to wish your guests and what is the overall idea behind your table and process?\n\n• <strong>The Process</strong> — what will your guests experience (ritual, performance, interaction, etc.)?\n\n• <strong>The Object</strong> — what will your 3D wish object look like?",
     "Your team will also receive a budget of 200,000 AMD to transform your space and bring your idea to life. The wish objects will be produced by hosq based on your design, separately from your budget.\n\nNow, let's begin!"
   ];
-  const WIZARD_INSTRUCTIONS = WIZARD_SPEECH.join("\n\n—\n\n");
+  const WIZARD_INSTRUCTIONS = WIZARD_SPEECH
+    .join("\n\n—\n\n")
+    .replace(/<\/?strong>/g, "");
 
   function escapeText(v) {
     return String(v == null ? "" : v).trim();
@@ -121,7 +213,7 @@
     box.classList.toggle("show", !!msg);
   }
 
-  function setBanner(title, sub) {
+  function setBanner(title) {
     const ban = document.getElementById("stage-banner");
     if (!ban) return;
     if (!title) {
@@ -131,20 +223,30 @@
     const t = document.getElementById("banner-title");
     const s = document.getElementById("banner-sub");
     if (t) t.textContent = title;
-    if (s) s.textContent = sub || "";
+    if (s) s.textContent = "";
     ban.classList.remove("hidden");
   }
 
-  function updateHud(stage, hint) {
-    const st = document.getElementById("hud-stage");
-    const hi = document.getElementById("hud-hint");
-    const tm = document.getElementById("hud-team");
-    if (stage && st) st.textContent = "stage: " + stage;
-    if (hint && hi) hi.textContent = hint;
-    if (tm) {
-      const state = loadState();
-      tm.textContent = "team: " + Math.max(1, 1 + (state.members || []).length);
+  function setSceneHint(text) {
+    let el = document.getElementById("scene-hint");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "scene-hint";
+      el.className = "scene-hint";
+      document.body.appendChild(el);
     }
+    const value = escapeText(text);
+    if (!value) {
+      el.textContent = "";
+      el.classList.add("hidden");
+      return;
+    }
+    el.textContent = value;
+    el.classList.remove("hidden");
+  }
+
+  function updateHud() {
+    // Bottom stage/hint pills removed from the game UI
   }
 
   function syncInputs(state) {
@@ -211,22 +313,71 @@
     });
   }
 
-  function renderTeamPreview(state, rootId) {
+  function renderTeamPreview(state, rootId, onChange) {
     const root = document.getElementById(rootId || "team-preview");
     if (!root) return;
     root.innerHTML = "";
-    const all = [{ name: state.leadName || "You" }].concat(state.members || []);
-    all.forEach((m, i) => {
+    const lead = document.createElement("div");
+    lead.className = "team-chip";
+    lead.innerHTML =
+      '<span class="team-dot" style="background:' + teamColors()[0] + '"></span>' +
+      '<span class="team-chip-name">' + escapeText(state.leadName || "You") + "</span>";
+    root.appendChild(lead);
+
+    (state.members || []).forEach((m, i) => {
       const chip = document.createElement("div");
       chip.className = "team-chip";
-      chip.innerHTML =
-        '<span class="team-dot" style="background:' +
-        teamColors()[i % teamColors().length] +
-        '"></span>' +
-        escapeText(m.name);
+      const name = document.createElement("span");
+      name.className = "team-chip-name";
+      name.textContent = escapeText(m.name);
+      const dot = document.createElement("span");
+      dot.className = "team-dot";
+      dot.style.background = teamColors()[(i + 1) % teamColors().length];
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "team-chip-x";
+      del.setAttribute("aria-label", "Remove " + escapeText(m.name));
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        state.members.splice(i, 1);
+        saveState(state);
+        renderTeamPreview(state, rootId, onChange);
+        if (onChange) onChange();
+      });
+      chip.appendChild(dot);
+      chip.appendChild(name);
+      chip.appendChild(del);
       root.appendChild(chip);
     });
     updateHud(null, null);
+  }
+
+  function isMobileViewport() {
+    try {
+      return window.matchMedia("(max-width: 820px), (pointer: coarse)").matches;
+    } catch (e) {
+      return window.innerWidth <= 820;
+    }
+  }
+
+  function wireMobileNotice() {
+    if (!isMobileViewport()) return;
+    if (sessionStorage.getItem(STORAGE_KEY + "-mobile-note") === "1") return;
+    let bar = document.getElementById("mobile-notice");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "mobile-notice";
+      bar.className = "mobile-notice";
+      bar.innerHTML =
+        '<p>For the best experience, apply on desktop. On mobile the game may work incorrectly.</p>' +
+        '<button type="button" class="pill-btn" id="mobile-notice-ok">Got it</button>';
+      document.body.appendChild(bar);
+      bar.querySelector("#mobile-notice-ok").addEventListener("click", () => {
+        sessionStorage.setItem(STORAGE_KEY + "-mobile-note", "1");
+        bar.classList.remove("show");
+      });
+    }
+    requestAnimationFrame(() => bar.classList.add("show"));
   }
 
   function px(c, x, y, w, h, color, s) {
@@ -302,15 +453,251 @@
   const STAGE_PAGES = ["stage-1-road.html", "stage-2-room.html", "stage-3-forge.html"];
 
   function currentStageFile() {
-    const parts = (window.location.pathname || "").split("/");
-    return parts[parts.length - 1] || "";
+    try {
+      const path = decodeURIComponent(window.location.pathname || window.location.href || "");
+      const parts = path.split("/").filter(Boolean);
+      let file = parts[parts.length - 1] || "";
+      file = file.split("?")[0].split("#")[0];
+      if (!/\.html?$/i.test(file)) {
+        // Cloudflare / folder index → treat as stage-1 entry
+        return "index.html";
+      }
+      return file;
+    } catch (e) {
+      return "";
+    }
+  }
+
+  const INTRO_MUSIC_SRC = "assets/Beginning Music.mp3";
+  const MUSIC_SRC = "assets/BG-music.mp3";
+  const MUSIC_MUTE_KEY = STORAGE_KEY + "-music-mute";
+  const MUSIC_TIME_KEY = STORAGE_KEY + "-music-t";
+  const MUSIC_STARTED_KEY = STORAGE_KEY + "-music-started";
+
+  function makeLoopAudio(id, src) {
+    let audio = document.getElementById(id);
+    if (!audio) {
+      audio = document.createElement("audio");
+      audio.id = id;
+      audio.src = src;
+      audio.loop = true;
+      audio.preload = "auto";
+      audio.setAttribute("playsinline", "");
+      audio.volume = 0.4;
+      document.body.appendChild(audio);
+    }
+    return audio;
+  }
+
+  function getIntroAudio() {
+    return makeLoopAudio("intro-music", INTRO_MUSIC_SRC);
+  }
+
+  function getBgAudio() {
+    return makeLoopAudio("bg-music", MUSIC_SRC);
+  }
+
+  function musicStarted() {
+    try { return sessionStorage.getItem(MUSIC_STARTED_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function musicMuted() {
+    return localStorage.getItem(MUSIC_MUTE_KEY) === "1";
+  }
+
+  function tryPlayAudio(audio) {
+    if (!audio) return;
+    if (musicMuted()) {
+      audio.muted = true;
+      audio.pause();
+      return;
+    }
+    audio.muted = false;
+    const p = audio.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  }
+
+  function tryPlayIntroMusic() {
+    if (musicStarted()) return;
+    const intro = getIntroAudio();
+    const bg = getBgAudio();
+    bg.pause();
+    tryPlayAudio(intro);
+  }
+
+  function tryPlayBgMusic() {
+    const intro = getIntroAudio();
+    const bg = getBgAudio();
+    intro.pause();
+    try {
+      const t = parseFloat(sessionStorage.getItem(MUSIC_TIME_KEY) || "0");
+      if (!isNaN(t) && t > 0) {
+        const seek = () => {
+          try { bg.currentTime = t; } catch (e) {}
+        };
+        if (bg.readyState >= 1) seek();
+        else bg.addEventListener("loadedmetadata", seek, { once: true });
+      }
+    } catch (e) {}
+    tryPlayAudio(bg);
+  }
+
+  /** Main loop music — called on Let's go (team tree stage) */
+  function startBgMusic() {
+    try { sessionStorage.setItem(MUSIC_STARTED_KEY, "1"); } catch (e) {}
+    tryPlayBgMusic();
+  }
+
+  /** Intro loop — welcome / character select, before Let's go */
+  function startIntroMusic() {
+    if (musicStarted()) return;
+    tryPlayIntroMusic();
+  }
+
+  function wireBgMusic() {
+    const intro = getIntroAudio();
+    const audio = getBgAudio();
+    const muted = musicMuted();
+    intro.muted = muted;
+    audio.muted = muted;
+
+    function saveTime() {
+      try {
+        if (musicStarted() && !audio.paused) {
+          sessionStorage.setItem(MUSIC_TIME_KEY, String(audio.currentTime || 0));
+        }
+      } catch (e) {}
+    }
+    window.addEventListener("pagehide", saveTime);
+    window.addEventListener("beforeunload", saveTime);
+    setInterval(saveTime, 2500);
+
+    if (musicStarted()) {
+      tryPlayBgMusic();
+    } else {
+      // Beginning Music loops until Let's go; unlock on first gesture (autoplay policy)
+      tryPlayIntroMusic();
+      const unlock = () => tryPlayIntroMusic();
+      ["pointerdown", "keydown", "touchstart"].forEach((ev) => {
+        window.addEventListener(ev, unlock, { once: true, passive: true });
+      });
+    }
+
+    const right = document.querySelector(".top-right-controls");
+    if (right && !document.getElementById("music-btn")) {
+      const btn = document.createElement("button");
+      btn.id = "music-btn";
+      btn.type = "button";
+      btn.className = "top-btn";
+      btn.textContent = muted ? "music off" : "music on";
+      btn.setAttribute("aria-pressed", muted ? "false" : "true");
+      btn.addEventListener("click", () => {
+        const nowMuted = !musicMuted();
+        localStorage.setItem(MUSIC_MUTE_KEY, nowMuted ? "1" : "0");
+        intro.muted = nowMuted;
+        audio.muted = nowMuted;
+        btn.textContent = nowMuted ? "music off" : "music on";
+        btn.setAttribute("aria-pressed", nowMuted ? "false" : "true");
+        if (nowMuted) {
+          intro.pause();
+          audio.pause();
+        } else if (musicStarted()) {
+          tryPlayBgMusic();
+        } else {
+          tryPlayIntroMusic();
+        }
+      });
+      const full = document.getElementById("fullscreen-btn");
+      if (full) right.insertBefore(btn, full);
+      else right.appendChild(btn);
+    }
+  }
+
+  function hasOpen(id) {
+    const el = document.getElementById(id);
+    return !!(el && el.classList.contains("open"));
+  }
+
+  function progressStepFromState(state, file) {
+    const st = state || loadState();
+    const page = file || currentStageFile();
+    // Welcome / cold start stays empty
+    if (hasOpen("overlay-start") || page === "index.html" || !page) return 0;
+    if (st.submittedAt || hasOpen("overlay-end")) return 8;
+    if (page === "stage-3-forge.html") {
+      if (st.wishSample || hasOpen("form-draft") || hasOpen("overlay-extra")) return 7;
+      return 6;
+    }
+    if (page === "stage-2-room.html") {
+      if (st.processDone) return 5;
+      if (st.bigIdeaDone) return 4;
+      return 3;
+    }
+    // Stage 1 after PLAY
+    if (st.stage1Done) return 3;
+    if (hasOpen("overlay-team") || (st.members || []).length) return 2;
+    if (hasOpen("overlay-character") || escapeText(st.leadName)) return 1;
+    return 0;
+  }
+
+  function updateProgress(stepOverride) {
+    let bar = document.getElementById("progress-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "progress-bar";
+      bar.className = "progress-bar";
+      bar.setAttribute("role", "progressbar");
+      bar.setAttribute("aria-label", "Game progress");
+      bar.innerHTML =
+        '<div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>' +
+        '<span class="progress-end" aria-hidden="true">🎉</span>';
+      document.body.appendChild(bar);
+    }
+    const TOTAL = 8;
+    const step = Math.max(0, Math.min(TOTAL, stepOverride == null ? progressStepFromState() : stepOverride));
+    const pct = Math.round((step / TOTAL) * 100);
+    const fill = document.getElementById("progress-fill");
+    if (fill) fill.style.width = pct + "%";
+    bar.setAttribute("aria-valuenow", String(pct));
+    bar.classList.toggle("done", step >= TOTAL);
+  }
+
+  function wireProgress() {
+    updateProgress();
+    // Keep the bar current as overlays open/close
+    const obs = new MutationObserver(() => updateProgress());
+    obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class"] });
+  }
+
+  function enforceStageOrder() {
+    const file = currentStageFile();
+    const idx = STAGE_PAGES.indexOf(file);
+    if (idx < 0) return;
+    const st = loadState();
+    if (idx >= 1 && !st.stage1Done) {
+      window.location.replace("stage-1-road.html");
+      return;
+    }
+    if (idx >= 2 && !st.stage2Done) {
+      window.location.replace("stage-2-room.html");
+    }
   }
 
   function wireChrome() {
+    enforceStageOrder();
+    wireMobileNotice();
+    wireBgMusic();
+    wireProgress();
+    // Retry any queued applications whenever a stage loads / reloads
+    flushPendingSubmits().then((r) => {
+      if (r && r.sent) console.log("Flushed " + r.sent + " queued application(s) to Sheets");
+    }).catch(() => {});
+
     const restart = document.getElementById("restart-btn");
     if (restart) {
       restart.addEventListener("click", () => {
         clearState();
+        try { sessionStorage.removeItem(MUSIC_STARTED_KEY); } catch (e) {}
         window.location.href = "stage-1-road.html";
       });
     }
@@ -318,11 +705,13 @@
     if (back) {
       const file = currentStageFile();
       const idx = STAGE_PAGES.indexOf(file);
+      // Always go only one stage back — never clears save data
       if (idx <= 0) {
         back.hidden = true;
       } else {
         back.hidden = false;
-        back.addEventListener("click", () => {
+        back.addEventListener("click", (e) => {
+          e.preventDefault();
           window.location.href = STAGE_PAGES[idx - 1];
         });
       }
@@ -401,20 +790,27 @@
 
   const api = {
     STORAGE_KEY,
+    SHEETS_WEBAPP_URL,
     LOOKS,
     HATS,
     defaultState,
     loadState,
     saveState,
     clearState,
+    CHAR_COUNT,
     WIZARD_SPEECH,
     WIZARD_INSTRUCTIONS,
+    wireMobileNotice,
+    isMobileViewport,
     escapeText,
     toast,
     openOverlay,
     closeOverlays,
     showError,
     setBanner,
+    setSceneHint,
+    startBgMusic,
+    startIntroMusic,
     updateHud,
     syncInputs,
     bindInputs,
@@ -424,9 +820,15 @@
     renderTeamPreview,
     drawPixelCharacter,
     wireChrome,
+    updateProgress,
     isTyping,
     theme,
-    teamColors
+    teamColors,
+    submitApplicationPayload,
+    flushPendingSubmits,
+    enqueueSubmit,
+    currentStageFile,
+    STAGE_PAGES
   };
   Object.defineProperty(api, "TEAM_COLORS", {
     enumerable: true,
