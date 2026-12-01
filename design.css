@@ -67,12 +67,6 @@ body.design-page { overflow: auto; }
   min-width: 120px;
   pointer-events: none;
 }
-@media (max-width: 820px) {
-  .progress-bar {
-    top: 58px;
-    width: min(520px, calc(100vw - 32px));
-  }
-}
 .progress-track {
   flex: 1;
   height: 10px;
@@ -147,17 +141,6 @@ body.design-page { overflow: auto; }
   font-size: 14px;
   font-weight: 600;
   pointer-events: auto;
-}
-@media (max-width: 900px), (pointer: coarse) {
-  .touch-controls { display: flex; }
-  .top-right-controls .top-btn,
-  .top-left-controls .top-btn {
-    padding: 8px 10px;
-    font-size: 12px;
-  }
-  .progress-bar {
-    width: min(420px, calc(100vw - 24px));
-  }
 }
 .progress-end {
   flex: 0 0 auto;
@@ -1030,5 +1013,173 @@ a.pill-btn {
     justify-content: center;
     align-items: flex-end;
     padding-bottom: 24px;
+  }
+}
+
+/* —— Mobile / touch layout: keep chrome from overlapping —— */
+@media (max-width: 900px), (pointer: coarse) {
+  :root {
+    --chrome-top: max(10px, env(safe-area-inset-top));
+    --chrome-bottom: max(12px, env(safe-area-inset-bottom));
+    --touch-stack: 132px;
+  }
+
+  body.touch-play .touch-controls {
+    display: flex;
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: var(--chrome-bottom);
+  }
+
+  .top-left-controls,
+  .top-right-controls {
+    top: var(--chrome-top);
+    gap: 6px;
+    max-width: calc(50vw - 8px);
+    flex-wrap: wrap;
+  }
+  .top-left-controls { left: max(8px, env(safe-area-inset-left)); }
+  .top-right-controls {
+    right: max(8px, env(safe-area-inset-right));
+    justify-content: flex-end;
+  }
+  .top-right-controls .top-btn,
+  .top-left-controls .top-btn {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+  .header-logo {
+    height: 22px;
+  }
+  @media (max-width: 420px) {
+    .header-logo { display: none; }
+  }
+
+  .progress-bar {
+    top: calc(var(--chrome-top) + 42px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(560px, calc(100vw - 24px));
+  }
+
+  .stage-banner {
+    top: calc(var(--chrome-top) + 62px);
+    max-width: min(640px, calc(100vw - 24px));
+  }
+  .stage-banner h2 {
+    font-size: clamp(18px, 5.2vw, 26px);
+  }
+
+  .toast {
+    top: calc(var(--chrome-top) + 62px);
+  }
+
+  .controls-hint {
+    display: none !important;
+  }
+
+  .checklist-road {
+    top: calc(var(--chrome-top) + 102px);
+    max-width: calc(100vw - 20px);
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .checklist-road .road-step {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .checklist-road .road-dash { width: 10px; }
+  .checklist-road .road-arrow { font-size: 13px; padding: 0; }
+
+  /* Stage 3 checklist → centered strip under title */
+  .checklist {
+    top: calc(var(--chrome-top) + 102px);
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: max-content;
+    max-width: calc(100vw - 20px);
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+  }
+  .checklist h3 { display: none; }
+  .checklist .check-item {
+    width: auto;
+    padding: 7px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+  }
+  .checklist .gold-btn {
+    width: 52px;
+    margin: 0;
+  }
+  .checklist .gold-btn img { max-height: 44px; }
+
+  .scene-hint {
+    bottom: calc(var(--chrome-bottom) + var(--touch-stack));
+    max-width: min(520px, calc(100vw - 24px));
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  body:not(.touch-play) .scene-hint {
+    bottom: calc(var(--chrome-bottom) + 18px);
+  }
+
+  .wizard-mini {
+    bottom: calc(var(--chrome-bottom) + var(--touch-stack));
+    right: max(10px, env(safe-area-inset-right));
+    left: auto;
+    width: 72px;
+  }
+  body:not(.touch-play) .wizard-mini {
+    bottom: calc(var(--chrome-bottom) + 16px);
+  }
+  .wizard-mini img { width: 40px; }
+  .wizard-mini span { font-size: 9px; }
+
+  .touch-btn {
+    width: 48px;
+    height: 48px;
+    font-size: 18px;
+  }
+  .touch-jump {
+    width: 76px;
+    height: 56px;
+    font-size: 13px;
+  }
+
+  .mobile-notice {
+    bottom: calc(var(--chrome-bottom) + var(--touch-stack));
+  }
+  body:not(.touch-play) .mobile-notice {
+    bottom: calc(var(--chrome-bottom) + 16px);
+  }
+
+  .overlay .panel,
+  .side-form .panel,
+  .instructions-modal .panel {
+    max-height: min(78vh, 720px);
+  }
+  .panel.side {
+    margin-left: 0;
+    width: min(400px, calc(100vw - 24px));
+  }
+  .panel.char-layout {
+    padding: 16px;
+    gap: 12px;
+  }
+  .review-edit-fields {
+    max-height: min(48vh, 420px);
+  }
+  .overlay {
+    padding: 12px;
+    align-items: flex-start;
+    padding-top: calc(var(--chrome-top) + 52px);
+  }
+  .overlay.soft {
+    padding-bottom: calc(var(--chrome-bottom) + 24px);
   }
 }
