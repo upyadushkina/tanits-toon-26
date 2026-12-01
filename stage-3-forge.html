@@ -1,1007 +1,1231 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Stage 3 · Wish Forge · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=29">
-  <style>
-    body.game-page { background: var(--page-bg); }
+/* Shared helpers for Tanits Toon stages */
+(function (global) {
+  const STORAGE_KEY = "tanits-toon-v3";
+  function teamColors() {
+    const t = theme();
+    return [t.accent, t.blue, t.success, t.lavender, t.honey, t.gold];
+  }
+  const LOOKS = [
+    { id: "girl", title: "girl" },
+    { id: "man", title: "man" }
+  ];
+  const HATS = [
+    { id: "party", title: "party" },
+    { id: "santa", title: "santa" },
+    { id: "top", title: "top hat" },
+    { id: "crown", title: "crown" },
+    { id: "mushroom", title: "mushroom" }
+  ];
 
-    .forge-room {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 96px 210px 72px 24px;
-      background: var(--page-bg);
-      overflow: hidden;
-      box-sizing: border-box;
-    }
-    .forge-cta-wrap {
-      position: fixed;
-      left: 50%;
-      top: 158px;
-      transform: translateX(-50%);
-      z-index: 44;
-      display: block;
-    }
-    .forge-cta-wrap.hidden { display: none; }
-    .forge-cta-wrap .pill-btn.attention {
-      animation: attention-glow 1.1s ease-in-out infinite;
-    }
-
-    .end-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 90;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 64px 20px 36px;
-      background: var(--page-bg);
-      box-sizing: border-box;
-    }
-    .end-screen.open { display: flex; }
-    .end-screen h1 {
-      margin: 0;
-      text-align: center;
-      font-size: clamp(26px, 4.6vw, 44px);
-      max-width: 18ch;
-    }
-    .end-dance-wrap {
-      position: relative;
-      flex: 1;
-      width: min(920px, 94vw);
-      min-height: 0;
-      display: grid;
-      place-items: center;
-      margin: 12px 0;
-    }
-    .end-dance-wrap canvas {
-      width: 100%;
-      height: 100%;
-      max-height: min(52vh, 480px);
-      display: block;
-    }
-    #end-confetti {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-    .end-footer {
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      max-width: 46ch;
-    }
-    .end-footer .copy {
-      margin: 0;
-      white-space: pre-line;
-    }
-    .end-footer a.pill-btn {
-      text-decoration: none;
-    }
-    .review-body {
-      max-height: min(60vh, 520px);
-      overflow: auto;
-      white-space: normal;
-    }
-    .review-section {
-      margin: 14px 0 8px;
-      font-weight: 700;
-      color: #9C98BC;
-    }
-    .review-section:first-child { margin-top: 0; }
-    .review-row {
-      margin: 0 0 8px;
-      white-space: pre-wrap;
-      line-height: 1.45;
-    }
-    .review-q {
-      color: #9C98BC;
-      font-weight: 600;
-    }
-    .forge-room img.forge-bg {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      height: 100%;
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      object-position: center center;
-      background: none;
-      border: none;
-      pointer-events: none;
-    }
-
-    .object-picker {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin: 8px 0 4px;
-    }
-    .object-picker .pill-btn {
-      min-width: 48px;
-      justify-content: center;
-    }
-    .object-preview-wrap {
-      width: min(220px, 52vw);
-      height: min(220px, 52vw);
-      display: grid;
-      place-items: center;
-      border-radius: 0;
-      overflow: visible;
-      background: transparent;
-      border: none;
-      box-shadow: none;
-      position: relative;
-    }
-    .object-preview-wrap canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      background: transparent;
-      border: none;
-    }
-    .object-picker-label {
-      text-align: center;
-      font-size: var(--subhead-size);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--page-text);
-      margin: 0 0 12px;
-    }
-    .color-swatch-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 0 0 14px;
-    }
-    .color-swatch {
-      width: 36px;
-      height: 36px;
-      border-radius: 999px;
-      border: 2px solid var(--page-text);
-      cursor: pointer;
-      padding: 0;
-      background: var(--swatch);
-    }
-    .color-swatch.active {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .side-form {
-      position: fixed;
-      left: 16px;
-      top: 120px;
-      bottom: 72px;
-      z-index: 43;
-      width: min(420px, 40vw);
-      display: none;
-      overflow: auto;
-      pointer-events: none;
-    }
-    .side-form.open {
-      display: block;
-      pointer-events: auto;
-    }
-    .side-form .panel {
-      width: 100%;
-      max-height: none;
-      margin: 0;
-      background: var(--page-bg);
-      border: 2px solid var(--page-text);
-    }
-
-    .checklist.show { display: flex; }
-    .wizard-mini.show { display: flex; }
-    .gold-btn.show { display: block; }
-
-    .side-form { z-index: 112; }
-    .budget-popup { z-index: 115; }
-    .instructions-modal { z-index: 115; }
-    .end-screen { z-index: 140; }
-
-    @media (max-width: 900px) {
-      .forge-room {
-        padding: calc(var(--chrome-top, 10px) + 168px) 16px calc(var(--chrome-bottom, 12px) + 96px);
-      }
-      .forge-cta-wrap {
-        top: calc(var(--chrome-top, 10px) + 150px);
-        max-width: calc(100vw - 24px);
-      }
-      .forge-cta-wrap .pill-btn {
-        font-size: 13px;
-        padding: 10px 14px;
-        white-space: normal;
-        text-align: center;
-      }
-      .side-form {
-        left: 50%;
-        transform: translateX(-50%);
-        width: min(420px, calc(100vw - 24px));
-        top: calc(var(--chrome-top, 10px) + 96px);
-        bottom: calc(var(--chrome-bottom, 12px) + 24px);
-      }
-      .wizard-mini {
-        width: 72px;
-        bottom: calc(var(--chrome-bottom, 12px) + 16px);
-      }
-      .budget-popup {
-        left: 50% !important;
-        right: auto !important;
-        top: 50% !important;
-        transform: translate(-50%, -50%);
-        max-width: min(340px, calc(100vw - 28px));
-      }
-      .end-screen {
-        padding: calc(var(--chrome-top, 10px) + 48px) 16px calc(var(--chrome-bottom, 12px) + 20px);
-      }
-    }
-  </style>
-</head>
-<body class="game-page">
-  <div class="top-left-controls">
-    <button id="back-btn" class="top-btn" type="button">back</button>
-    <button id="restart-btn" class="top-btn" type="button">restart</button>
-  </div>
-  <div class="top-right-controls">
-    <button id="fullscreen-btn" class="top-btn" type="button">full screen</button>
-    <img class="header-logo" src="hosq_logo.png" alt="hosq">
-  </div>
-
-  <div class="toast" id="toast"></div>
-  <div class="stage-banner" id="stage-banner">
-    <h2 id="banner-title">Wish Forge</h2>
-    <p id="banner-sub">Craft the object guests take home</p>
-  </div>
-
-  <div class="forge-room" id="forge-room">
-    <div class="forge-cta-wrap" id="forge-cta-wrap">
-      <button class="pill-btn primary attention" id="draft-btn" type="button">go to draft your wish object</button>
-    </div>
-    <img class="forge-bg" src="assets/stage-3/forge.png" alt="Wish Forge">
-  </div>
-
-  <aside class="checklist show" id="checklist">
-    <h3>Application</h3>
-    <button class="check-item done" type="button" data-check="idea" id="check-idea">
-      <span class="check-box" aria-hidden="true">✓</span>
-      <span>Big Idea</span>
-    </button>
-    <button class="check-item done" type="button" data-check="process" id="check-process">
-      <span class="check-box" aria-hidden="true">✓</span>
-      <span>Process</span>
-    </button>
-    <button class="check-item" type="button" data-check="object" id="check-object">
-      <span class="check-box" aria-hidden="true"></span>
-      <span>Object</span>
-    </button>
-    <button class="gold-btn show" id="gold-btn" type="button" aria-label="Team budget">
-      <img src="assets/stage-2/gold.png" alt="Gold">
-    </button>
-  </aside>
-
-  <div class="budget-popup" id="budget-popup" role="dialog" aria-label="Budget">
-    <button class="budget-close" id="budget-close" type="button" aria-label="Close">×</button>
-    Your team will receive a budget of <strong>200,000 AMD</strong> to bring your idea to life. The wish objects will be produced by hosq based on your design, separately from your budget.
-  </div>
-
-  <button class="wizard-mini show" id="wizard-mini" type="button" aria-label="Instructions from Wizard">
-    <img src="assets/stage-2/wizard.png" alt="">
-    <span>Instructions</span>
-  </button>
-
-  <div class="instructions-modal" id="instructions-modal" role="dialog" aria-modal="true">
-    <div class="panel">
-      <button class="instructions-close" id="instructions-close" type="button" aria-label="Close">×</button>
-      <div class="eyebrow">Wizard</div>
-      <h2>Instructions from Wizard</h2>
-      <div class="instructions-body" id="instructions-body"></div>
-    </div>
-  </div>
-
-  <!-- Draft popup -->
-  <div class="side-form" id="form-draft">
-    <div class="panel">
-      <button class="panel-close" type="button" data-close-form="form-draft" aria-label="Close">×</button>
-      <div class="eyebrow">Stage 3 · Wish Forge</div>
-      <h2>What will your 3D wish object look like?</h2>
-      <p class="copy">Scroll through the object samples, pick a color, or describe your own.</p>
-      <div class="error" data-error></div>
-
-      <div class="object-picker">
-        <button class="pill-btn" id="object-prev-btn" type="button" aria-label="Previous object">←</button>
-        <div class="object-preview-wrap" id="object-preview-wrap">
-          <canvas id="object-preview-canvas" width="440" height="440" aria-label="Selected object"></canvas>
-        </div>
-        <button class="pill-btn" id="object-next-btn" type="button" aria-label="Next object">→</button>
-      </div>
-      <p class="object-picker-label" id="object-picker-label">Object 1 / 10</p>
-
-      <div class="section-label">Color</div>
-      <div class="color-swatch-row" id="color-row"></div>
-
-      <div class="field">
-        <label for="wish-prompt">If you don't like the suggested options, leave us the description of you own</label>
-        <textarea id="wish-prompt" data-bind="wishPrompt" placeholder="Describe your own wish object..."></textarea>
-      </div>
-      <div class="actions" style="justify-content:flex-end;margin-top:12px">
-        <button class="pill-btn primary" id="draft-next-btn" type="button">Continue</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Separate Anything else? popup -->
-  <div class="overlay" id="overlay-extra">
-    <div class="panel">
-      <button class="panel-close" type="button" data-close-form="overlay-extra" aria-label="Close">×</button>
-      <div class="eyebrow">Almost done</div>
-      <h2>Anything else?</h2>
-      <p class="copy">Here you can add any specific technical needs, sound, safety requirements — whatever we should know</p>
-      <div class="field">
-        <label for="extra-notes">optional</label>
-        <textarea id="extra-notes" data-bind="extraNotes" maxlength="1500" placeholder="optional"></textarea>
-        <div class="char-count" id="extra-count">0 / 1500</div>
-      </div>
-      <div class="actions" style="justify-content:space-between;margin-top:12px;flex-wrap:wrap;gap:8px">
-        <button class="pill-btn" id="extra-back-btn" type="button">Back</button>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="pill-btn" id="review-btn" type="button">review my application</button>
-          <button class="pill-btn primary" id="submit-btn" type="button">submit application</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="overlay" id="overlay-review">
-    <div class="panel">
-      <button class="panel-close" type="button" id="review-close" aria-label="Close">×</button>
-      <div class="eyebrow">Application</div>
-      <h2>Review my application</h2>
-      <div class="copy review-body" id="review-body"></div>
-      <div class="actions" style="justify-content:flex-end;margin-top:12px">
-        <button class="pill-btn primary" id="review-done-btn" type="button">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="end-screen" id="overlay-end" role="dialog" aria-modal="true" aria-labelledby="end-heading">
-    <h1 id="end-heading">Thank you for applying! 🎉</h1>
-    <div class="end-dance-wrap">
-      <canvas id="end-dance-canvas" width="920" height="520" aria-label="20 rooms with characters dancing"></canvas>
-      <canvas id="end-confetti" width="920" height="520" aria-hidden="true"></canvas>
-    </div>
-    <div class="end-footer">
-      <p class="copy" id="submit-status">Congratulations, you've completed the game! 👍
-Your application was submitted to the hosq team. We will contact you around the 10th of December with the results.</p>
-      <a class="pill-btn primary" href="stage-1-road.html" id="play-again-btn">play again</a>
-    </div>
-  </div>
-
-  <script src="shared.js?v=29"></script>
-  <script>
-  (() => {
-    const S = window.TanitsShared;
-    const state = S.loadState();
-    const T = S.theme();
-
-    const OBJECTS = [
-      { id: "wish-1", src: "assets/stage-3/object-sample-1.png", title: "Ring" },
-      { id: "wish-2", src: "assets/stage-3/object-sample-2.png", title: "Fish" },
-      { id: "wish-3", src: "assets/stage-3/object-sample-3.png", title: "Flower" },
-      { id: "wish-4", src: "assets/stage-3/object-sample-4.png", title: "Star" },
-      { id: "wish-5", src: "assets/stage-3/object-sample-5.png", title: "Car" },
-      { id: "wish-6", src: "assets/stage-3/object-sample-6.png", title: "Spike" },
-      { id: "wish-7", src: "assets/stage-3/object-sample-7.png", title: "Lattice" },
-      { id: "wish-8", src: "assets/stage-3/object-sample-8.png", title: "Crest" },
-      { id: "wish-9", src: "assets/stage-3/object-sample-9.png", title: "Blocks" },
-      { id: "wish-10", src: "assets/stage-3/object-sample-10.png", title: "Pinwheel" }
-    ];
-
-    const COLORS = [
-      { id: "pearl", title: "pearl", color: T.text || "#F3F7EA" },
-      { id: "blush", title: "accent", color: T.accent || "#D05E48" },
-      { id: "field", title: "field", color: T.field || "#9C98BC" },
-      { id: "mint", title: "success", color: T.success || "#37A279" },
-      { id: "sky", title: "blue", color: T.blue || "#A7C1DA" },
-      { id: "honey", title: "honey", color: T.honey || "#E5BFCE" },
-      { id: "gold", title: "gold", color: T.gold || "#DCCD70" },
-      { id: "ink", title: "ink", color: T.bg || "#18152F" }
-    ];
-
-    let objectIndex = Math.max(0, OBJECTS.findIndex((o) => o.id === state.wishSample));
-    if (objectIndex < 0) objectIndex = 0;
-    if (!COLORS.some((c) => c.id === state.palette)) state.palette = COLORS[0].id;
-
-    const previewCanvas = document.getElementById("object-preview-canvas");
-    const previewCtx = previewCanvas.getContext("2d", { willReadFrequently: true });
-    const loadedImgs = {};
-
-    function loadObjectImage(src) {
-      if (loadedImgs[src]) return Promise.resolve(loadedImgs[src]);
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => { loadedImgs[src] = img; resolve(img); };
-        img.onerror = reject;
-        img.src = src;
-      });
-    }
-
-    function hexToRgb(hex) {
-      const h = String(hex || "#F3F7EA").replace("#", "");
-      const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
-      return [
-        parseInt(full.slice(0, 2), 16),
-        parseInt(full.slice(2, 4), 16),
-        parseInt(full.slice(4, 6), 16)
-      ];
-    }
-
-    function paintTinted(img, colorHex) {
-      const w = previewCanvas.width;
-      const h = previewCanvas.height;
-      previewCtx.clearRect(0, 0, w, h);
-      if (!img) return;
-      const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight);
-      const dw = img.naturalWidth * scale;
-      const dh = img.naturalHeight * scale;
-      const dx = (w - dw) / 2;
-      const dy = (h - dh) / 2;
-      previewCtx.drawImage(img, dx, dy, dw, dh);
-      const [tr, tg, tb] = hexToRgb(colorHex);
-      const data = previewCtx.getImageData(0, 0, w, h);
-      const px = data.data;
-      for (let i = 0; i < px.length; i += 4) {
-        const a = px[i + 3];
-        const nearBlack = px[i] < 22 && px[i + 1] < 22 && px[i + 2] < 22;
-        if (a < 8 || nearBlack) {
-          px[i] = 0; px[i + 1] = 0; px[i + 2] = 0; px[i + 3] = 0;
-          continue;
-        }
-        // Keep shading via luminance; tint RGB only — never paint transparent bg
-        const lum = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) / 255;
-        px[i] = Math.round(tr * lum);
-        px[i + 1] = Math.round(tg * lum);
-        px[i + 2] = Math.round(tb * lum);
-      }
-      previewCtx.putImageData(data, 0, 0);
-    }
-
-    function currentObject() {
-      return OBJECTS[objectIndex] || OBJECTS[0];
-    }
-
-    function currentColor() {
-      return COLORS.find((c) => c.id === state.palette) || COLORS[0];
-    }
-
-    function refreshObjectPreview() {
-      const obj = currentObject();
-      const color = currentColor();
-      state.wishSample = obj.id;
-      S.saveState(state);
-      document.getElementById("object-picker-label").textContent =
-        obj.title + " · " + (objectIndex + 1) + " / " + OBJECTS.length;
-      const objectCheck = document.getElementById("check-object");
-      objectCheck.classList.add("done");
-      objectCheck.querySelector(".check-box").textContent = "✓";
-      loadObjectImage(obj.src).then((img) => paintTinted(img, color.color));
-    }
-
-    function shiftObject(delta) {
-      objectIndex = (objectIndex + delta + OBJECTS.length) % OBJECTS.length;
-      refreshObjectPreview();
-    }
-
-    function renderColors() {
-      const row = document.getElementById("color-row");
-      row.innerHTML = "";
-      COLORS.forEach((c) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "color-swatch" + (state.palette === c.id ? " active" : "");
-        btn.style.setProperty("--swatch", c.color);
-        btn.title = c.title;
-        btn.setAttribute("aria-label", c.title);
-        btn.addEventListener("click", () => {
-          state.palette = c.id;
-          S.saveState(state);
-          renderColors();
-          refreshObjectPreview();
-        });
-        row.appendChild(btn);
-      });
-    }
-
-    function openDraft() {
-      document.getElementById("draft-btn").classList.remove("attention");
-      document.getElementById("forge-cta-wrap").classList.add("hidden");
-      document.getElementById("overlay-extra").classList.remove("open");
-      document.getElementById("overlay-review").classList.remove("open");
-      document.getElementById("form-draft").classList.add("open");
-      S.setBanner("Wish Forge");
-      S.setSceneHint("Pick an object and color");
-      S.updateProgress();
-      refreshObjectPreview();
-    }
-
-    function openExtra() {
-      S.syncStateFromDom(state);
-      S.showError(document.getElementById("form-draft"), "");
-      S.saveState(state);
-      document.getElementById("form-draft").classList.remove("open");
-      document.getElementById("overlay-review").classList.remove("open");
-      document.getElementById("overlay-extra").classList.add("open");
-      S.setBanner("Almost done");
-      S.setSceneHint("");
-      const notes = document.getElementById("extra-notes");
-      document.getElementById("extra-count").textContent = (notes.value || "").length + " / 1500";
-    }
-
-    function backToDraft() {
-      document.getElementById("overlay-extra").classList.remove("open");
-      document.getElementById("overlay-review").classList.remove("open");
-      document.getElementById("form-draft").classList.add("open");
-      S.setBanner("Wish Forge");
-      S.setSceneHint("Pick an object and color");
-    }
-
-    const CHAR_COUNT = S.CHAR_COUNT || 10;
-    const dance = {
-      running: false,
-      roomImg: null,
-      chars: [],
-      rooms: [],
-      travelers: [],
-      confetti: [],
-      layout: null,
-      t0: 0,
-      raf: 0,
-      lastTs: 0
+  function defaultState() {
+    return {
+      leadName: "",
+      leadTelegram: "",
+      leadEmail: "",
+      leadLinks: "",
+      look: "girl",
+      hat: "party",
+      characterId: 1,
+      members: [],
+      submittedAt: "",
+      developmentStage: "concept",
+      formatTags: ["interactive"],
+      formatOther: "",
+      roomConcept: "",
+      ritualDescription: "",
+      wishName: "",
+      wishMood: "gentle",
+      wishMoods: ["gentle"],
+      wishMeaning: "",
+      bigIdeaDone: false,
+      processDone: false,
+      emoji: "heart",
+      palette: "pearl",
+      wishSample: "sample-1",
+      wishPrompt: "",
+      extraNotes: "",
+      wishImage: "",
+      wishZoom: 1,
+      stage1Done: false,
+      stage2Done: false
     };
+  }
 
-    function loadImg(src) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = src;
-      });
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const saved = JSON.parse(raw);
+      const base = defaultState();
+      Object.assign(base, saved);
+      if (!Array.isArray(base.members)) base.members = [];
+      if (!Array.isArray(base.formatTags)) base.formatTags = ["interactive"];
+      if (!Array.isArray(base.wishMoods)) {
+        base.wishMoods = base.wishMood ? [base.wishMood] : ["gentle"];
+      }
+      return base;
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  function saveState(state) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+    try { updateProgress(); } catch (e) {}
+  }
+
+  function clearState() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_KEY + "-last-submit");
+      localStorage.removeItem(STORAGE_KEY + "-pending-submits");
+      sessionStorage.removeItem(STORAGE_KEY + "-music-started");
+      sessionStorage.removeItem(STORAGE_KEY + "-music-t");
+    } catch (e) {}
+  }
+
+  /**
+   * Paste your Apps Script Web App URL here after deploying sheets-bridge.gs
+   * Example: "https://script.google.com/macros/s/AKfycb.../exec"
+   */
+  const SHEETS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwS8MhzdFmYacl6gAl99O_Zor9KbRWjdJ3CuCcj2iZxHHdGmgiWuN2I7pv_O-P_OyJDgg/exec";
+
+  function pendingQueue() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY + "-pending-submits");
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function savePendingQueue(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY + "-pending-submits", JSON.stringify(list || []));
+    } catch (e) {}
+  }
+
+  function enqueueSubmit(payload) {
+    const list = pendingQueue();
+    list.push(payload);
+    savePendingQueue(list);
+    try {
+      localStorage.setItem(STORAGE_KEY + "-last-submit", JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  async function postToSheets(payload) {
+    if (!SHEETS_WEBAPP_URL) {
+      return { ok: false, error: "SHEETS_WEBAPP_URL is empty — deploy sheets-bridge.gs and paste the Web App URL into shared.js" };
     }
 
-    function buildRoomCasts(chars) {
-      const pool = chars.filter(Boolean);
-      return Array.from({ length: 20 }, () => {
-        const maxN = Math.min(4, Math.max(2, pool.length));
-        const count = 2 + Math.floor(Math.random() * (maxN - 1));
-        const picks = [];
-        for (let n = 0; n < count; n++) {
-          picks.push(pool[Math.floor(Math.random() * pool.length)]);
-        }
-        return picks;
+    // 1) Preferred: POST as text/plain (avoids CORS preflight)
+    try {
+      const res = await fetch(SHEETS_WEBAPP_URL, {
+        method: "POST",
+        mode: "cors",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
       });
+      const data = await res.json().catch(() => ({ ok: res.ok }));
+      if (res.ok && data.ok !== false) return { ok: true, data };
+    } catch (e) {
+      console.warn("Sheets POST failed, trying GET fallback", e);
     }
 
-    function buildTravelers(chars) {
-      const pool = chars.filter(Boolean);
-      if (!pool.length) return [];
-      const count = Math.min(6, Math.max(3, Math.floor(pool.length / 2)));
-      return Array.from({ length: count }, (_, i) => {
-        const room = Math.floor(Math.random() * 20);
-        return {
-          img: pool[i % pool.length],
-          room,
-          from: room,
-          to: room,
-          phase: "stay",
-          timer: 1.5 + Math.random() * 3,
-          progress: 0,
-          duration: 1.4 + Math.random() * 1.2
+    // 2) Fallback: GET ?payload=... (handled by sheets-bridge.gs doGet)
+    const url = SHEETS_WEBAPP_URL +
+      (SHEETS_WEBAPP_URL.indexOf("?") >= 0 ? "&" : "?") +
+      "payload=" + encodeURIComponent(JSON.stringify(payload));
+    const res2 = await fetch(url, { method: "GET", mode: "cors", redirect: "follow" });
+    const data2 = await res2.json().catch(() => ({ ok: res2.ok }));
+    if (!res2.ok || data2.ok === false) {
+      throw new Error((data2 && data2.error) || "Submit failed");
+    }
+    return { ok: true, data: data2 };
+  }
+
+  function samePayload(a, b) {
+    try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; }
+  }
+
+  /** Queue + send. Retries happen on page load and every minute. */
+  async function submitApplicationPayload(payload) {
+    enqueueSubmit(payload);
+    try {
+      await postToSheets(payload);
+      const list = pendingQueue().filter((p) => !samePayload(p, payload));
+      savePendingQueue(list);
+      return { ok: true };
+    } catch (e) {
+      console.error("Sheets submit failed — will retry every minute / on reload", e);
+      return { ok: false, error: String(e && e.message ? e.message : e) };
+    }
+  }
+
+  async function flushPendingSubmits() {
+    const list = pendingQueue();
+    if (!list.length) return { sent: 0, left: 0 };
+    if (!SHEETS_WEBAPP_URL) return { sent: 0, left: list.length, error: "no url" };
+    const remaining = [];
+    let sent = 0;
+    for (const payload of list) {
+      try {
+        await postToSheets(payload);
+        sent += 1;
+      } catch (e) {
+        remaining.push(payload);
+        console.error("Pending submit still failing", e);
+      }
+    }
+    savePendingQueue(remaining);
+    return { sent, left: remaining.length };
+  }
+
+  function wireSheetsRetryLoop() {
+    // Keep trying queued applications every minute while the tab is open
+    setInterval(() => {
+      flushPendingSubmits().then((r) => {
+        if (r && r.sent) console.log("Flushed " + r.sent + " queued application(s) to Sheets");
+      }).catch(() => {});
+    }, 60000);
+  }
+
+  const CHAR_COUNT = 15;
+
+  const WIZARD_SPEECH = [
+    "Welcome, creators of wishes!\n\nYour team will receive a 5 × 5 metre space, enclosed in black fabric, with a table at its centre — a symbol of hospitality. There will be 20 teams and 20 such spaces, each hosting its own unique experience.",
+    "We invite you to bring this space to life. Create a process, an experience or a ritual for your guests. It can last 5 minutes, 15 minutes or even an hour — the timing is yours to decide.",
+    "At the end of your room experience, each guest receives a Wish — a small 3D object they can take home and wear as a necklace.",
+    "To complete your application, you must imagine three things:\n\n• <strong>The Big Idea</strong> — what do you want to wish your guests and what is the overall idea behind your table and process?\n\n• <strong>The Process</strong> — what will your guests experience (ritual, performance, interaction, etc.)?\n\n• <strong>The Object</strong> — what will your 3D wish object look like?",
+    "Your team will also receive a budget of 200,000 AMD to transform your space and bring your idea to life. The wish objects will be produced by hosq based on your design, separately from your budget.\n\nNow, let's begin!"
+  ];
+  const WIZARD_INSTRUCTIONS = WIZARD_SPEECH
+    .join("\n\n—\n\n")
+    .replace(/<\/?strong>/g, "");
+
+  function escapeText(v) {
+    return String(v == null ? "" : v).trim();
+  }
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function openOverlay(id) {
+    document.querySelectorAll(".overlay").forEach((o) => o.classList.remove("open"));
+    const el = document.getElementById(id);
+    if (el) el.classList.add("open");
+  }
+
+  function closeOverlays() {
+    document.querySelectorAll(".overlay").forEach((o) => o.classList.remove("open"));
+  }
+
+  function showError(overlay, msg) {
+    if (!overlay) return;
+    const box = overlay.querySelector("[data-error]");
+    if (!box) return;
+    box.textContent = msg || "";
+    box.classList.toggle("show", !!msg);
+  }
+
+  function setBanner(title) {
+    const ban = document.getElementById("stage-banner");
+    if (!ban) return;
+    if (!title) {
+      ban.classList.add("hidden");
+      return;
+    }
+    const t = document.getElementById("banner-title");
+    const s = document.getElementById("banner-sub");
+    if (t) t.textContent = title;
+    if (s) s.textContent = "";
+    ban.classList.remove("hidden");
+  }
+
+  function setSceneHint(text) {
+    let el = document.getElementById("scene-hint");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "scene-hint";
+      el.className = "scene-hint";
+      document.body.appendChild(el);
+    }
+    const value = escapeText(text);
+    if (!value) {
+      el.textContent = "";
+      el.classList.add("hidden");
+      return;
+    }
+    el.textContent = value;
+    el.classList.remove("hidden");
+  }
+
+  function updateHud() {
+    // Bottom stage/hint pills removed from the game UI
+  }
+
+  function syncInputs(state) {
+    document.querySelectorAll("[data-bind]").forEach((el) => {
+      const key = el.getAttribute("data-bind");
+      if (key in state) el.value = state[key] || "";
+    });
+  }
+
+  function bindInputs(state, onChange) {
+    document.querySelectorAll("[data-bind]").forEach((el) => {
+      el.addEventListener("input", () => {
+        state[el.getAttribute("data-bind")] = el.value;
+        saveState(state);
+        if (onChange) onChange(el.getAttribute("data-bind"));
+      });
+    });
+  }
+
+  function syncStateFromDom(state) {
+    document.querySelectorAll("[data-bind]").forEach((el) => {
+      const key = el.getAttribute("data-bind");
+      if (key in state) state[key] = el.value;
+    });
+  }
+
+  function buildChips(containerId, items, state, stateKey, onPick) {
+    const root = document.getElementById(containerId);
+    if (!root) return;
+    root.innerHTML = "";
+    items.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip-btn" + (state[stateKey] === item.id ? " active" : "");
+      btn.textContent = item.title;
+      if (item.color) btn.style.boxShadow = "inset 0 0 0 2px " + item.color;
+      btn.addEventListener("click", () => {
+        state[stateKey] = item.id;
+        saveState(state);
+        root.querySelectorAll(".chip-btn").forEach((c) => c.classList.remove("active"));
+        btn.classList.add("active");
+        if (onPick) onPick();
+      });
+      root.appendChild(btn);
+    });
+  }
+
+  function buildChoices(containerId, items, state, stateKey) {
+    const root = document.getElementById(containerId);
+    if (!root) return;
+    root.innerHTML = "";
+    items.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-card" + (state[stateKey] === item.id ? " active" : "");
+      btn.innerHTML = "<strong>" + item.title + "</strong><span>" + item.detail + "</span>";
+      btn.addEventListener("click", () => {
+        state[stateKey] = item.id;
+        saveState(state);
+        root.querySelectorAll(".choice-card").forEach((c) => c.classList.remove("active"));
+        btn.classList.add("active");
+      });
+      root.appendChild(btn);
+    });
+  }
+
+  function renderTeamPreview(state, rootId, onChange) {
+    const root = document.getElementById(rootId || "team-preview");
+    if (!root) return;
+    root.innerHTML = "";
+    const lead = document.createElement("div");
+    lead.className = "team-chip";
+    lead.innerHTML =
+      '<span class="team-dot" style="background:' + teamColors()[0] + '"></span>' +
+      '<span class="team-chip-name">' + escapeText(state.leadName || "You") + "</span>";
+    root.appendChild(lead);
+
+    (state.members || []).forEach((m, i) => {
+      const chip = document.createElement("div");
+      chip.className = "team-chip";
+      const name = document.createElement("span");
+      name.className = "team-chip-name";
+      name.textContent = escapeText(m.name);
+      const dot = document.createElement("span");
+      dot.className = "team-dot";
+      dot.style.background = teamColors()[(i + 1) % teamColors().length];
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "team-chip-x";
+      del.setAttribute("aria-label", "Remove " + escapeText(m.name));
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        state.members.splice(i, 1);
+        saveState(state);
+        renderTeamPreview(state, rootId, onChange);
+        if (onChange) onChange();
+      });
+      chip.appendChild(dot);
+      chip.appendChild(name);
+      chip.appendChild(del);
+      root.appendChild(chip);
+    });
+    updateHud(null, null);
+  }
+
+  function isMobileViewport() {
+    try {
+      return window.matchMedia("(max-width: 900px)").matches;
+    } catch (e) {
+      return window.innerWidth <= 900;
+    }
+  }
+
+  /** Phones + tablets: on-screen touch controls. Desktops keep keyboard/mouse only. */
+  function isTouchUi() {
+    try {
+      return window.matchMedia(
+        "(max-width: 900px), ((pointer: coarse) and (max-width: 1200px))"
+      ).matches;
+    } catch (e) {
+      return window.innerWidth <= 900;
+    }
+  }
+
+  function wireMobileNotice() {
+    if (!isTouchUi()) return;
+    if (sessionStorage.getItem(STORAGE_KEY + "-mobile-note") === "1") return;
+    let bar = document.getElementById("mobile-notice");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "mobile-notice";
+      bar.className = "mobile-notice";
+      bar.setAttribute("role", "dialog");
+      bar.setAttribute("aria-label", "Mobile notice");
+      bar.innerHTML =
+        "<p>For the best experience, apply on a laptop or desktop. On phone and tablet you can still play with the on-screen controls.</p>" +
+        '<button type="button" class="pill-btn" id="mobile-notice-ok">Got it</button>';
+      document.body.appendChild(bar);
+      bar.querySelector("#mobile-notice-ok").addEventListener("click", () => {
+        sessionStorage.setItem(STORAGE_KEY + "-mobile-note", "1");
+        bar.classList.remove("show");
+      });
+    }
+    requestAnimationFrame(() => bar.classList.add("show"));
+  }
+
+  function px(c, x, y, w, h, color, s) {
+    c.fillStyle = color;
+    c.fillRect(x * s, y * s, w * s, h * s);
+  }
+
+  function drawPixelCharacter(c, opts) {
+    const s = opts.scale || 4;
+    const ox = opts.ox || 0;
+    const oy = opts.oy || 0;
+    const skin = "#E8C4A8";
+    const th = theme();
+    const hair = opts.look === "man" ? th.bg : "#5C3D2E";
+    const body = opts.color || th.accent;
+    const bob = Math.sin(opts.phase || 0) * (opts.jumping ? 0 : 1);
+    c.save();
+    c.translate(ox, oy + bob);
+    c.fillStyle = th.bg;
+    c.globalAlpha = 0.25;
+    c.beginPath();
+    c.ellipse(15 * s, 38 * s, 10 * s, 3 * s, 0, 0, Math.PI * 2);
+    c.fill();
+    c.globalAlpha = 1;
+    const leg = Math.sin((opts.phase || 0) * 2) * 2;
+    px(c, 11, 28 + leg, 4, 8, body, s);
+    px(c, 17, 28 - leg, 4, 8, body, s);
+    px(c, 10, 35 + leg, 5, 2, th.bg, s);
+    px(c, 17, 35 - leg, 5, 2, th.bg, s);
+    px(c, 10, 18, 12, 12, body, s);
+    px(c, 7, 19, 3, 9, body, s);
+    px(c, 22, 19, 3, 9, body, s);
+    px(c, 11, 8, 10, 10, skin, s);
+    if (opts.look === "girl") {
+      px(c, 10, 7, 12, 4, hair, s);
+      px(c, 9, 10, 2, 8, hair, s);
+      px(c, 21, 10, 2, 8, hair, s);
+    } else {
+      px(c, 11, 7, 10, 3, hair, s);
+    }
+    px(c, 13, 12, 2, 2, th.bg, s);
+    px(c, 18, 12, 2, 2, th.bg, s);
+    px(c, 12, 15, 2, 1, th.accent, s);
+    px(c, 18, 15, 2, 1, th.accent, s);
+    px(c, 14, 16, 4, 1, th.muted, s);
+    const hat = opts.hat || "party";
+    if (hat === "party") {
+      px(c, 14, 1, 4, 6, th.success, s);
+      px(c, 13, 6, 6, 2, th.accent, s);
+      px(c, 15, 0, 2, 2, th.honey, s);
+    } else if (hat === "santa") {
+      px(c, 10, 4, 12, 4, th.text, s);
+      px(c, 12, 0, 10, 5, th.accent, s);
+      px(c, 20, -1, 3, 3, th.text, s);
+    } else if (hat === "top") {
+      px(c, 12, -2, 8, 8, th.bg, s);
+      px(c, 10, 5, 12, 2, th.bg, s);
+      px(c, 12, 3, 8, 1, th.accent, s);
+    } else if (hat === "crown") {
+      px(c, 11, 3, 10, 4, th.gold, s);
+      px(c, 11, 1, 2, 3, th.gold, s);
+      px(c, 15, 0, 2, 4, th.gold, s);
+      px(c, 19, 1, 2, 3, th.gold, s);
+    } else if (hat === "mushroom") {
+      px(c, 10, 1, 12, 6, th.accent, s);
+      px(c, 13, 2, 2, 2, th.text, s);
+      px(c, 18, 3, 2, 2, th.text, s);
+      px(c, 13, 6, 6, 2, th.text, s);
+    }
+    c.restore();
+  }
+
+  const STAGE_PAGES = ["stage-1-road.html", "stage-2-room.html", "stage-3-forge.html"];
+
+  function currentStageFile() {
+    try {
+      const path = decodeURIComponent(window.location.pathname || window.location.href || "");
+      const parts = path.split("/").filter(Boolean);
+      let file = parts[parts.length - 1] || "";
+      file = file.split("?")[0].split("#")[0];
+      if (!file || file === "index.html") return "index.html";
+      // Workers / Cloudflare often serve /stage-3-forge without .html
+      if (!/\.html?$/i.test(file)) {
+        if (/^stage-[123]/i.test(file)) return file + ".html";
+        return "index.html";
+      }
+      return file;
+    } catch (e) {
+      return "";
+    }
+  }
+
+  /** Keep links working for both local *.html and extensionless hosted routes */
+  function stageHref(htmlFile) {
+    const path = window.location.pathname || "";
+    const last = (path.split("/").filter(Boolean).pop() || "");
+    if (/\.html?$/i.test(last)) return htmlFile;
+    return String(htmlFile || "").replace(/\.html?$/i, "");
+  }
+
+  const touchKeys = {
+    ArrowLeft: false,
+    ArrowRight: false,
+    ArrowUp: false,
+    ArrowDown: false,
+    " ": false
+  };
+
+  // Space-free filename avoids flaky hosting / encoding issues
+  const INTRO_MUSIC_SRC = "assets/Beginning-Music.mp3";
+  const MUSIC_SRC = "assets/BG-music.mp3";
+  const MUSIC_MUTE_KEY = STORAGE_KEY + "-music-mute";
+  const MUSIC_TIME_KEY = STORAGE_KEY + "-music-t";
+  const MUSIC_STARTED_KEY = STORAGE_KEY + "-music-started";
+
+  function makeLoopAudio(id, src) {
+    let audio = document.getElementById(id);
+    if (!audio) {
+      audio = document.createElement("audio");
+      audio.id = id;
+      audio.loop = true;
+      audio.preload = "auto";
+      audio.playsInline = true;
+      audio.setAttribute("playsinline", "");
+      audio.setAttribute("webkit-playsinline", "");
+      audio.volume = 0.45;
+      document.body.appendChild(audio);
+    }
+    if (audio.getAttribute("src") !== src) {
+      audio.setAttribute("src", src);
+      audio.src = src;
+      try { audio.load(); } catch (e) {}
+    }
+    return audio;
+  }
+
+  function getIntroAudio() {
+    return makeLoopAudio("intro-music", INTRO_MUSIC_SRC);
+  }
+
+  function getBgAudio() {
+    return makeLoopAudio("bg-music", MUSIC_SRC);
+  }
+
+  function musicStarted() {
+    try { return sessionStorage.getItem(MUSIC_STARTED_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function musicMuted() {
+    return localStorage.getItem(MUSIC_MUTE_KEY) === "1";
+  }
+
+  function tryPlayAudio(audio) {
+    if (!audio) return Promise.resolve(false);
+    if (musicMuted()) {
+      audio.muted = true;
+      audio.pause();
+      return Promise.resolve(false);
+    }
+    audio.muted = false;
+    const p = audio.play();
+    if (p && typeof p.then === "function") {
+      return p.then(() => true).catch(() => false);
+    }
+    return Promise.resolve(true);
+  }
+
+  /** Call from real user gestures so browsers allow audio */
+  function unlockAudioFromGesture() {
+    const intro = getIntroAudio();
+    const bg = getBgAudio();
+    if (musicMuted()) {
+      intro.muted = true;
+      bg.muted = true;
+      return;
+    }
+    if (musicStarted()) {
+      intro.pause();
+      tryPlayAudio(bg);
+    } else {
+      bg.pause();
+      tryPlayAudio(intro);
+    }
+  }
+
+  function tryPlayIntroMusic() {
+    if (musicStarted()) return;
+    const intro = getIntroAudio();
+    const bg = getBgAudio();
+    bg.pause();
+    tryPlayAudio(intro);
+  }
+
+  function tryPlayBgMusic() {
+    const intro = getIntroAudio();
+    const bg = getBgAudio();
+    intro.pause();
+    try {
+      const t = parseFloat(sessionStorage.getItem(MUSIC_TIME_KEY) || "0");
+      if (!isNaN(t) && t > 0) {
+        const seek = () => {
+          try { bg.currentTime = t; } catch (e) {}
         };
+        if (bg.readyState >= 1) seek();
+        else bg.addEventListener("loadedmetadata", seek, { once: true });
+      }
+    } catch (e) {}
+    tryPlayAudio(bg);
+  }
+
+  /** Main loop music — called on Let's go (team tree stage) */
+  function startBgMusic() {
+    try { sessionStorage.setItem(MUSIC_STARTED_KEY, "1"); } catch (e) {}
+    unlockAudioFromGesture();
+    tryPlayBgMusic();
+  }
+
+  /** Intro loop — welcome / character select, before Let's go */
+  function startIntroMusic() {
+    if (musicStarted()) return;
+    unlockAudioFromGesture();
+    tryPlayIntroMusic();
+  }
+
+  function wireBgMusic() {
+    const intro = getIntroAudio();
+    const audio = getBgAudio();
+    const muted = musicMuted();
+    intro.muted = muted;
+    audio.muted = muted;
+
+    function saveTime() {
+      try {
+        if (musicStarted() && !audio.paused) {
+          sessionStorage.setItem(MUSIC_TIME_KEY, String(audio.currentTime || 0));
+        }
+      } catch (e) {}
+    }
+    window.addEventListener("pagehide", saveTime);
+    window.addEventListener("beforeunload", saveTime);
+    setInterval(saveTime, 2500);
+
+    // Unlock / resume on any real UI click (autoplay policies)
+    document.addEventListener("pointerdown", (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest("button, .pill-btn, .top-btn, a, .touch-btn")) unlockAudioFromGesture();
+    }, { passive: true });
+
+    if (musicStarted()) {
+      tryPlayBgMusic();
+    } else {
+      tryPlayIntroMusic();
+      const unlock = () => unlockAudioFromGesture();
+      ["pointerdown", "keydown", "touchstart", "click"].forEach((ev) => {
+        window.addEventListener(ev, unlock, { once: true, passive: true });
       });
     }
 
-    function roomCenter(layout, index) {
-      const c = index % layout.cols;
-      const r = Math.floor(index / layout.cols);
-      return {
-        x: c * (layout.cellW + layout.gap) + layout.cellW / 2,
-        y: r * (layout.cellH + layout.gap) + layout.cellH * 0.78
-      };
+    const right = document.querySelector(".top-right-controls");
+    if (right && !document.getElementById("music-btn")) {
+      const btn = document.createElement("button");
+      btn.id = "music-btn";
+      btn.type = "button";
+      btn.className = "top-btn";
+      const musicLabel = (off) => (isMobileViewport() ? (off ? "♪ off" : "♪") : (off ? "music off" : "music on"));
+      btn.textContent = musicLabel(muted);
+      btn.setAttribute("aria-pressed", muted ? "false" : "true");
+      btn.addEventListener("click", () => {
+        const nowMuted = !musicMuted();
+        localStorage.setItem(MUSIC_MUTE_KEY, nowMuted ? "1" : "0");
+        intro.muted = nowMuted;
+        audio.muted = nowMuted;
+        btn.textContent = musicLabel(nowMuted);
+        btn.setAttribute("aria-pressed", nowMuted ? "false" : "true");
+        if (nowMuted) {
+          intro.pause();
+          audio.pause();
+        } else if (musicStarted()) {
+          tryPlayBgMusic();
+        } else {
+          tryPlayIntroMusic();
+        }
+      });
+      const full = document.getElementById("fullscreen-btn");
+      if (full) right.insertBefore(btn, full);
+      else right.appendChild(btn);
     }
+  }
 
-    function updateTravelers(dt) {
-      dance.travelers.forEach((tr) => {
-        tr.timer -= dt;
-        if (tr.phase === "stay") {
-          if (tr.timer <= 0) {
-            let next = tr.room;
-            for (let tries = 0; tries < 8 && next === tr.room; tries++) {
-              next = Math.floor(Math.random() * 20);
-            }
-            tr.from = tr.room;
-            tr.to = next;
-            tr.phase = "move";
-            tr.progress = 0;
-            tr.duration = 1.2 + Math.random() * 1.6;
-          }
+  function hasOpen(id) {
+    const el = document.getElementById(id);
+    return !!(el && el.classList.contains("open"));
+  }
+
+  function progressStepFromState(state, file) {
+    const st = state || loadState();
+    const page = file || currentStageFile();
+    // Welcome / cold start stays empty
+    if (hasOpen("overlay-start") || page === "index.html" || !page) return 0;
+    if (st.submittedAt || hasOpen("overlay-end")) return 8;
+    if (page === "stage-3-forge.html") {
+      if (st.wishSample || hasOpen("form-draft") || hasOpen("overlay-extra")) return 7;
+      return 6;
+    }
+    if (page === "stage-2-room.html") {
+      if (st.processDone) return 5;
+      if (st.bigIdeaDone) return 4;
+      return 3;
+    }
+    // Stage 1 after PLAY
+    if (st.stage1Done) return 3;
+    if (hasOpen("overlay-team") || (st.members || []).length) return 2;
+    if (hasOpen("overlay-character") || escapeText(st.leadName)) return 1;
+    return 0;
+  }
+
+  function updateProgress(stepOverride) {
+    let bar = document.getElementById("progress-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "progress-bar";
+      bar.className = "progress-bar";
+      bar.setAttribute("role", "progressbar");
+      bar.setAttribute("aria-label", "Game progress");
+      bar.innerHTML =
+        '<div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>' +
+        '<span class="progress-end" aria-hidden="true">🎉</span>';
+      document.body.appendChild(bar);
+    }
+    const TOTAL = 8;
+    const step = Math.max(0, Math.min(TOTAL, stepOverride == null ? progressStepFromState() : stepOverride));
+    const pct = Math.round((step / TOTAL) * 100);
+    const fill = document.getElementById("progress-fill");
+    if (fill) {
+      fill.style.width = pct + "%";
+      fill.style.background = "#D05E48";
+    }
+    bar.setAttribute("aria-valuenow", String(pct));
+    bar.classList.toggle("done", step >= TOTAL);
+  }
+
+  function wireProgress() {
+    updateProgress();
+    // Keep the bar current as overlays open/close
+    const obs = new MutationObserver(() => updateProgress());
+    obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class"] });
+  }
+
+  function enforceStageOrder() {
+    const file = currentStageFile();
+    const idx = STAGE_PAGES.indexOf(file);
+    if (idx < 0) return;
+    const st = loadState();
+    // Only block skipping ahead — going back to earlier stages is allowed
+    if (idx >= 1 && !st.stage1Done) {
+      window.location.replace(stageHref("stage-1-road.html"));
+      return;
+    }
+    if (idx >= 2 && !st.stage2Done) {
+      window.location.replace(stageHref("stage-2-room.html"));
+    }
+  }
+
+  const REVIEW_FIELDS = [
+    { key: "leadName", label: "Name", type: "text" },
+    { key: "leadTelegram", label: "Telegram", type: "text" },
+    { key: "leadEmail", label: "Email", type: "text" },
+    { key: "leadLinks", label: "Portfolio / Instagram", type: "text" },
+    { key: "wishName", label: "Wish title", type: "text" },
+    { key: "wishMeaning", label: "Wish meaning / Big Idea", type: "textarea" },
+    { key: "developmentStage", label: "Development stage", type: "text" },
+    { key: "roomConcept", label: "Atmosphere / guest path", type: "textarea" },
+    { key: "ritualDescription", label: "Ritual / interaction", type: "textarea" },
+    { key: "wishPrompt", label: "Custom object description", type: "textarea" },
+    { key: "extraNotes", label: "Anything else (optional)", type: "textarea" }
+  ];
+
+  let reviewDraftMembers = [];
+
+  function ensureGlobalReviewOverlay() {
+    if (document.getElementById("overlay-global-review")) return;
+    const overlay = document.createElement("div");
+    overlay.className = "overlay";
+    overlay.id = "overlay-global-review";
+    overlay.innerHTML =
+      '<div class="panel review-edit-panel">' +
+        '<button class="panel-close" type="button" id="global-review-close" aria-label="Close">×</button>' +
+        '<div class="eyebrow">Application</div>' +
+        '<h2>Review my application</h2>' +
+        '<p class="copy">Edit any answers below, then save. Keep at least one teammate (besides you).</p>' +
+        '<div id="global-review-fields" class="review-edit-fields"></div>' +
+        '<div class="error" id="global-review-error" data-error></div>' +
+        '<div class="actions" style="justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap">' +
+          '<button class="pill-btn" type="button" id="global-review-cancel">Close</button>' +
+          '<button class="pill-btn primary" type="button" id="global-review-save">Save changes</button>' +
+        "</div>" +
+      "</div>";
+    document.body.appendChild(overlay);
+  }
+
+  function renderReviewTeamEditor(root) {
+    let wrap = document.getElementById("review-team-edit");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "review-team-edit";
+      wrap.className = "field";
+      root.appendChild(wrap);
+    }
+    wrap.innerHTML = "";
+    const lab = document.createElement("label");
+    lab.textContent = "Teammates";
+    wrap.appendChild(lab);
+    const note = document.createElement("p");
+    note.className = "copy";
+    note.textContent = "Add or remove teammates. At least one teammate is required (besides you).";
+    wrap.appendChild(note);
+
+    const list = document.createElement("div");
+    list.className = "team-chips";
+    list.id = "review-team-chips";
+    const state = loadState();
+    const lead = document.createElement("div");
+    lead.className = "team-chip";
+    lead.innerHTML =
+      '<span class="team-dot" style="background:' + teamColors()[0] + '"></span>' +
+      '<span class="team-chip-name">' + escapeText(state.leadName || "You") + " (you)</span>";
+    list.appendChild(lead);
+
+    reviewDraftMembers.forEach((m, i) => {
+      const chip = document.createElement("div");
+      chip.className = "team-chip";
+      const dot = document.createElement("span");
+      dot.className = "team-dot";
+      dot.style.background = teamColors()[(i + 1) % teamColors().length];
+      const name = document.createElement("span");
+      name.className = "team-chip-name";
+      name.textContent = escapeText(m.name) + (m.telegram ? " · " + escapeText(m.telegram) : "");
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "team-chip-x";
+      del.setAttribute("aria-label", "Remove " + escapeText(m.name));
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        if (reviewDraftMembers.length <= 1) {
+          showError(document.getElementById("overlay-global-review"), "Keep at least one teammate.");
           return;
         }
-        tr.progress += dt / Math.max(0.4, tr.duration);
-        if (tr.progress >= 1) {
-          tr.progress = 1;
-          tr.room = tr.to;
-          tr.phase = "stay";
-          tr.timer = 2 + Math.random() * 3.5;
-        }
+        showError(document.getElementById("overlay-global-review"), "");
+        reviewDraftMembers.splice(i, 1);
+        renderReviewTeamEditor(root);
       });
-    }
+      chip.appendChild(dot);
+      chip.appendChild(name);
+      chip.appendChild(del);
+      list.appendChild(chip);
+    });
+    wrap.appendChild(list);
 
-    function spawnConfetti(w, h) {
-      const colors = ["#D05E48", "#9C98BC", "#DCCD70", "#37A279", "#A7C1DA", "#E5BFCE", "#F3F7EA"];
-      dance.confetti = Array.from({ length: 90 }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * -h,
-        w: 4 + Math.random() * 6,
-        h: 6 + Math.random() * 8,
-        vy: 70 + Math.random() * 120,
-        vx: -40 + Math.random() * 80,
-        rot: Math.random() * Math.PI * 2,
-        vr: -3 + Math.random() * 6,
-        color: colors[Math.floor(Math.random() * colors.length)]
-      }));
-    }
-
-    async function ensureDanceAssets() {
-      if (dance.roomImg && dance.chars.length) return;
-      dance.roomImg = await loadImg("assets/stage-2/room.png");
-      dance.chars = await Promise.all(
-        Array.from({ length: CHAR_COUNT }, (_, i) =>
-          loadImg("assets/stage-1/character-" + (i + 1) + ".png")
-        )
-      );
-      dance.rooms = buildRoomCasts(dance.chars);
-      dance.travelers = buildTravelers(dance.chars);
-    }
-
-    function drawCharInCell(ctx, img, cellX, cellY, cellW, cellH, pi, n, t, seed) {
-      if (!img || !img.naturalWidth) return;
-      const bob = Math.sin(t * 6 + seed * 0.7 + pi * 1.4) * (cellH * 0.028);
-      const sway = Math.sin(t * 4.2 + seed + pi) * (cellW * 0.018);
-      const targetH = cellH * (n > 2 ? 0.34 : 0.42);
-      const ratio = img.naturalWidth / img.naturalHeight;
-      let ch = targetH;
-      let cw = ch * ratio;
-      const maxW = cellW * (n > 2 ? 0.28 : 0.36);
-      if (cw > maxW) {
-        cw = maxW;
-        ch = cw / ratio;
+    const addGrid = document.createElement("div");
+    addGrid.className = "field-grid one";
+    addGrid.style.marginTop = "10px";
+    addGrid.innerHTML =
+      '<div class="field"><label for="review-member-name">Teammate name</label>' +
+      '<input id="review-member-name" type="text" placeholder="Name"></div>' +
+      '<div class="field"><label for="review-member-telegram">Telegram</label>' +
+      '<input id="review-member-telegram" type="text" placeholder="@handle"></div>';
+    wrap.appendChild(addGrid);
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "pill-btn primary";
+    addBtn.id = "review-add-member-btn";
+    addBtn.textContent = "add member";
+    addBtn.style.marginTop = "8px";
+    addBtn.addEventListener("click", () => {
+      const nameEl = document.getElementById("review-member-name");
+      const tgEl = document.getElementById("review-member-telegram");
+      const name = escapeText(nameEl && nameEl.value);
+      const telegram = escapeText(tgEl && tgEl.value);
+      if (!name) {
+        showError(document.getElementById("overlay-global-review"), "Enter a teammate name.");
+        return;
       }
-      const slot = (pi + 0.5) / Math.max(1, n);
-      const cx = cellX + cellW * slot + sway - cw / 2;
-      const cy = cellY + cellH * 0.88 - ch + bob;
-      ctx.drawImage(img, cx, cy, cw, ch);
-    }
+      showError(document.getElementById("overlay-global-review"), "");
+      reviewDraftMembers.push({ name, telegram });
+      renderReviewTeamEditor(root);
+    });
+    wrap.appendChild(addBtn);
+  }
 
-    function drawDanceFrame(ts) {
-      if (!dance.running) return;
-      const canvas = document.getElementById("end-dance-canvas");
-      const confettiCanvas = document.getElementById("end-confetti");
-      const ctx = canvas.getContext("2d");
-      const cctx = confettiCanvas.getContext("2d");
-      const wrap = canvas.parentElement;
-      const cssW = Math.max(280, wrap.clientWidth || 920);
-      const cssH = Math.max(180, Math.min(wrap.clientHeight || 520, cssW * 0.56));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      [canvas, confettiCanvas].forEach((c) => {
-        c.width = Math.round(cssW * dpr);
-        c.height = Math.round(cssH * dpr);
-      });
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const W = cssW, H = cssH;
-      ctx.clearRect(0, 0, W, H);
-      cctx.clearRect(0, 0, W, H);
-
-      if (!dance.confetti.length) spawnConfetti(W, H);
-
-      const cols = 4, rows = 5;
-      const gap = 6;
-      const cellW = (W - gap * (cols - 1)) / cols;
-      const cellH = (H - gap * (rows - 1)) / rows;
-      dance.layout = { cols, rows, gap, cellW, cellH };
-      const t = ((ts || performance.now()) - dance.t0) / 1000;
-      const room = dance.roomImg;
-      const dt = dance.lastTs ? Math.min(0.05, (ts - dance.lastTs) / 1000) : 1 / 60;
-      dance.lastTs = ts || performance.now();
-      updateTravelers(dt);
-
-      for (let i = 0; i < 20; i++) {
-        const c = i % cols;
-        const r = Math.floor(i / cols);
-        const x = c * (cellW + gap);
-        const y = r * (cellH + gap);
-        if (room && room.complete) {
-          ctx.drawImage(room, x, y, cellW, cellH);
-        } else {
-          ctx.fillStyle = "#18152F";
-          ctx.fillRect(x, y, cellW, cellH);
-          ctx.strokeStyle = "#9C98BC";
-          ctx.strokeRect(x + 0.5, y + 0.5, cellW - 1, cellH - 1);
-        }
-
-        const cast = dance.rooms[i] || [];
-        const n = Math.max(2, cast.length);
-        cast.forEach((img, pi) => drawCharInCell(ctx, img, x, y, cellW, cellH, pi, n, t, i));
-      }
-
-      dance.travelers.forEach((tr, ti) => {
-        if (!tr.img || !tr.img.naturalWidth) return;
-        let px, py;
-        if (tr.phase === "move") {
-          const a = roomCenter(dance.layout, tr.from);
-          const b = roomCenter(dance.layout, tr.to);
-          const u = tr.progress;
-          const ease = u * u * (3 - 2 * u);
-          px = a.x + (b.x - a.x) * ease;
-          py = a.y + (b.y - a.y) * ease - Math.sin(ease * Math.PI) * (cellH * 0.08);
-        } else {
-          const p = roomCenter(dance.layout, tr.room);
-          px = p.x + Math.sin(t * 3 + ti) * 6;
-          py = p.y + Math.sin(t * 5 + ti) * 3;
-        }
-        const targetH = cellH * 0.36;
-        const ratio = tr.img.naturalWidth / tr.img.naturalHeight;
-        let ch = targetH;
-        let cw = ch * ratio;
-        if (cw > cellW * 0.3) {
-          cw = cellW * 0.3;
-          ch = cw / ratio;
-        }
-        ctx.drawImage(tr.img, px - cw / 2, py - ch, cw, ch);
-      });
-
-      dance.confetti.forEach((p) => {
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.rot += p.vr * dt;
-        if (p.y > H + 20) {
-          p.y = -20;
-          p.x = Math.random() * W;
-        }
-        if (p.x < -20) p.x = W + 20;
-        if (p.x > W + 20) p.x = -20;
-        cctx.save();
-        cctx.translate(p.x, p.y);
-        cctx.rotate(p.rot);
-        cctx.fillStyle = p.color;
-        cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        cctx.restore();
-      });
-
-      dance.raf = requestAnimationFrame(drawDanceFrame);
-    }
-
-    async function showEndScreen() {
-      document.getElementById("overlay-extra").classList.remove("open");
-      document.getElementById("form-draft").classList.remove("open");
-      document.getElementById("forge-cta-wrap").classList.add("hidden");
-      document.getElementById("checklist").classList.remove("show");
-      document.getElementById("wizard-mini").classList.remove("show");
-      document.getElementById("gold-btn").classList.remove("show");
-      document.querySelectorAll(".hud, .top-left-controls").forEach((el) => {
-        el.style.display = "none";
-      });
-      const end = document.getElementById("overlay-end");
-      end.classList.add("open");
-      S.setBanner("", "");
-      S.updateProgress(8);
-      await ensureDanceAssets();
-      dance.rooms = buildRoomCasts(dance.chars);
-      dance.travelers = buildTravelers(dance.chars);
-      dance.confetti = [];
-      dance.lastTs = 0;
-      dance.running = true;
-      dance.t0 = performance.now();
-      cancelAnimationFrame(dance.raf);
-      dance.raf = requestAnimationFrame(drawDanceFrame);
-    }
-
-    function escapeHtml(v) {
-      return String(v == null ? "" : v)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function reviewQ(label, value) {
-      return '<div class="review-row"><span class="review-q">' + escapeHtml(label) + "</span> " +
-        escapeHtml(value == null || value === "" ? "—" : value) + "</div>";
-    }
-
-    function reviewSection(title) {
-      return '<div class="review-section">' + escapeHtml(title) + "</div>";
-    }
-
-    function buildReviewText() {
-      S.syncStateFromDom(state);
-      const obj = currentObject();
-      const color = currentColor();
-      const members = (state.members || []).map((m, i) =>
-        (i + 1) + ". " + (m.name || "—") + (m.telegram ? " (" + m.telegram + ")" : "")
-      ).join("\n") || "—";
-      const moods = Array.isArray(state.wishMoods) ? state.wishMoods.join(", ") : (state.wishMood || "—");
-      const formats = Array.isArray(state.formatTags) ? state.formatTags.join(", ") : "—";
-      return [
-        reviewSection("Lead"),
-        reviewQ("Name:", state.leadName),
-        reviewQ("Telegram:", state.leadTelegram),
-        reviewQ("Email:", state.leadEmail),
-        reviewQ("Links:", state.leadLinks),
-        reviewQ("Character:", state.characterId),
-        reviewSection("Team"),
-        reviewQ("Teammates:", members),
-        reviewSection("Big Idea"),
-        reviewQ("Wish title:", state.wishName),
-        reviewQ("Mood:", moods),
-        reviewQ("Meaning:", state.wishMeaning),
-        reviewQ("Development:", state.developmentStage),
-        reviewQ("Formats:", formats + (state.formatOther ? " / " + state.formatOther : "")),
-        reviewSection("Process"),
-        reviewQ("Atmosphere / guest path:", state.roomConcept),
-        reviewQ("Ritual / interaction:", state.ritualDescription),
-        reviewSection("Object"),
-        reviewQ("Sample:", obj.title || state.wishSample),
-        reviewQ("Color:", color.title || state.palette),
-        reviewQ("Custom description:", state.wishPrompt),
-        reviewSection("Anything else (optional)"),
-        reviewQ("Notes:", state.extraNotes)
-      ].join("");
-    }
-
-    function openReview() {
-      document.getElementById("review-body").innerHTML = buildReviewText();
-      document.getElementById("overlay-review").classList.add("open");
-    }
-
-    function closeForm(id) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.classList.remove("open");
-      if (id === "form-draft" || id === "overlay-extra") {
-        document.getElementById("forge-cta-wrap").classList.remove("hidden");
-        S.setBanner("");
-        S.setSceneHint("Draft your wish object");
-        S.updateProgress();
-      }
-    }
-
-    async function submitApplication() {
-      S.syncStateFromDom(state);
-      const obj = currentObject();
-      const color = currentColor();
-      state.wishSample = obj.id;
-      state.wishImage = obj.src;
-      state.submittedAt = new Date().toISOString();
-      if (!S.escapeText(state.wishPrompt)) {
-        state.wishPrompt = "Selected render: " + obj.title + " · color " + color.title;
-      }
-      S.saveState(state);
-      const payload = {
-        submittedAt: new Date().toISOString(),
-        leadName: state.leadName, leadTelegram: state.leadTelegram,
-        leadEmail: state.leadEmail, leadLinks: state.leadLinks,
-        characterId: state.characterId, members: state.members,
-        developmentStage: state.developmentStage,
-        formatTags: state.formatTags, formatOther: state.formatOther,
-        roomConcept: state.roomConcept, ritualDescription: state.ritualDescription,
-        wishName: state.wishName, wishMood: state.wishMood, wishMeaning: state.wishMeaning,
-        wishSample: state.wishSample, wishPalette: state.palette,
-        wishPrompt: state.wishPrompt, extraNotes: state.extraNotes,
-        wishImage: state.wishImage
-      };
-      await showEndScreen();
-      const status = document.getElementById("submit-status");
-      const result = await S.submitApplicationPayload(payload);
-      if (result.ok) {
-        status.textContent = "Congratulations, you've completed the game! 👍\nYour application was submitted to the hosq team. We will contact you around the 10th of December with the results.";
+  function openGlobalReview() {
+    ensureGlobalReviewOverlay();
+    const state = loadState();
+    reviewDraftMembers = (state.members || []).map((m) => ({
+      name: m.name || "",
+      telegram: m.telegram || ""
+    }));
+    const root = document.getElementById("global-review-fields");
+    root.innerHTML = "";
+    showError(document.getElementById("overlay-global-review"), "");
+    REVIEW_FIELDS.forEach((f) => {
+      const wrap = document.createElement("div");
+      wrap.className = "field";
+      const lab = document.createElement("label");
+      lab.textContent = f.label;
+      lab.setAttribute("for", "review-" + f.key);
+      let input;
+      if (f.type === "textarea") {
+        input = document.createElement("textarea");
+        input.rows = 4;
       } else {
-        status.textContent = "Congratulations, you've completed the game! 👍\nYour answers are saved on this device and will retry sending to the hosq team automatically (about every minute). Keep this tab open or reload later.";
-        console.warn("Queued for retry:", result.error);
+        input = document.createElement("input");
+        input.type = "text";
       }
+      input.id = "review-" + f.key;
+      input.dataset.reviewBind = f.key;
+      input.value = state[f.key] == null ? "" : String(state[f.key]);
+      wrap.appendChild(lab);
+      wrap.appendChild(input);
+      root.appendChild(wrap);
+    });
+    renderReviewTeamEditor(root);
+    document.getElementById("overlay-global-review").classList.add("open");
+  }
+
+  function closeGlobalReview() {
+    const el = document.getElementById("overlay-global-review");
+    if (el) el.classList.remove("open");
+  }
+
+  function saveGlobalReview() {
+    const overlay = document.getElementById("overlay-global-review");
+    const state = loadState();
+    document.querySelectorAll("#global-review-fields [data-review-bind]").forEach((el) => {
+      const key = el.getAttribute("data-review-bind");
+      state[key] = el.value;
+    });
+    if (!reviewDraftMembers.length) {
+      showError(overlay, "Add at least one teammate (besides you).");
+      return;
+    }
+    state.members = reviewDraftMembers.map((m) => ({
+      name: escapeText(m.name),
+      telegram: escapeText(m.telegram)
+    }));
+    showError(overlay, "");
+    saveState(state);
+    syncInputs(state);
+    updateProgress();
+    closeGlobalReview();
+    toast("Application updated");
+  }
+
+  function wireGlobalReview() {
+    ensureGlobalReviewOverlay();
+    const right = document.querySelector(".top-right-controls");
+    if (right && !document.getElementById("review-app-btn")) {
+      const btn = document.createElement("button");
+      btn.id = "review-app-btn";
+      btn.type = "button";
+      btn.className = "top-btn";
+      btn.textContent = isMobileViewport() ? "review" : "review application";
+      btn.addEventListener("click", openGlobalReview);
+      const full = document.getElementById("fullscreen-btn");
+      if (full) right.insertBefore(btn, full);
+      else right.appendChild(btn);
     }
 
-    S.bindInputs(state);
-    S.syncInputs(state);
-    renderColors();
-    refreshObjectPreview();
+    const closeBtn = document.getElementById("global-review-close");
+    const cancelBtn = document.getElementById("global-review-cancel");
+    const saveBtn = document.getElementById("global-review-save");
+    const overlay = document.getElementById("overlay-global-review");
+    if (closeBtn && !closeBtn.dataset.wired) {
+      closeBtn.dataset.wired = "1";
+      closeBtn.addEventListener("click", closeGlobalReview);
+      cancelBtn.addEventListener("click", closeGlobalReview);
+      saveBtn.addEventListener("click", saveGlobalReview);
+      overlay.addEventListener("click", (e) => {
+        if (e.target.id === "overlay-global-review") closeGlobalReview();
+      });
+    }
+  }
 
-    document.getElementById("draft-btn").addEventListener("click", openDraft);
-    document.getElementById("draft-next-btn").addEventListener("click", openExtra);
-    document.getElementById("extra-back-btn").addEventListener("click", backToDraft);
-    document.getElementById("submit-btn").addEventListener("click", submitApplication);
-    document.getElementById("review-btn").addEventListener("click", () => {
-      // Same editable review as the top-right "review application" control
-      if (typeof S.openGlobalReview === "function") S.openGlobalReview();
-      else openReview();
-    });
-    document.getElementById("review-close").addEventListener("click", () => {
-      document.getElementById("overlay-review").classList.remove("open");
-    });
-    document.getElementById("review-done-btn").addEventListener("click", () => {
-      document.getElementById("overlay-review").classList.remove("open");
-    });
-    document.getElementById("extra-notes").addEventListener("input", () => {
-      const notes = document.getElementById("extra-notes");
-      document.getElementById("extra-count").textContent = (notes.value || "").length + " / 1500";
-    });
-    document.getElementById("object-prev-btn").addEventListener("click", () => shiftObject(-1));
-    document.getElementById("object-next-btn").addEventListener("click", () => shiftObject(1));
-    document.querySelectorAll("[data-close-form]").forEach((btn) => {
-      btn.addEventListener("click", () => closeForm(btn.getAttribute("data-close-form")));
-    });
-    document.getElementById("play-again-btn").addEventListener("click", (e) => {
-      e.preventDefault();
-      dance.running = false;
-      cancelAnimationFrame(dance.raf);
-      S.clearState();
-      window.location.href = S.stageHref("stage-1-road.html");
+  function wireTouchControls() {
+    // Desktop: keyboard (arrows + Space) only — no on-screen pad
+    if (!isTouchUi()) {
+      document.body.classList.remove("touch-ui", "touch-play");
+      return;
+    }
+    // Only stages with a playable canvas need on-screen controls
+    if (!document.getElementById("game-canvas")) return;
+    if (document.getElementById("touch-controls")) return;
+    document.body.classList.add("touch-ui", "touch-play");
+    const wrap = document.createElement("div");
+    wrap.id = "touch-controls";
+    wrap.className = "touch-controls";
+    wrap.setAttribute("aria-label", "Touch controls");
+    wrap.innerHTML =
+      '<div class="touch-dpad" aria-label="Move">' +
+        '<button type="button" class="touch-btn" data-key="ArrowLeft" aria-label="Left">←</button>' +
+        '<div class="touch-ud">' +
+          '<button type="button" class="touch-btn" data-key="ArrowUp" aria-label="Up">↑</button>' +
+          '<button type="button" class="touch-btn" data-key="ArrowDown" aria-label="Down">↓</button>' +
+        "</div>" +
+        '<button type="button" class="touch-btn" data-key="ArrowRight" aria-label="Right">→</button>' +
+      "</div>" +
+      '<button type="button" class="touch-btn touch-jump" data-key=" " aria-label="Jump">Jump</button>';
+    document.body.appendChild(wrap);
+
+    function setKey(key, on) {
+      touchKeys[key] = !!on;
+    }
+
+    wrap.querySelectorAll("[data-key]").forEach((btn) => {
+      const key = btn.getAttribute("data-key");
+      const down = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setKey(key, true);
+        btn.classList.add("active");
+        try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      };
+      const up = (e) => {
+        e.preventDefault();
+        setKey(key, false);
+        btn.classList.remove("active");
+      };
+      btn.addEventListener("pointerdown", down);
+      btn.addEventListener("pointerup", up);
+      btn.addEventListener("pointercancel", up);
+      btn.addEventListener("lostpointercapture", up);
     });
 
-    document.getElementById("instructions-body").textContent = S.WIZARD_INSTRUCTIONS;
-    document.getElementById("check-object").addEventListener("click", openDraft);
-    document.getElementById("wizard-mini").addEventListener("click", () => {
-      document.getElementById("instructions-body").textContent = S.WIZARD_INSTRUCTIONS;
-      document.getElementById("instructions-modal").classList.add("open");
-    });
-    document.getElementById("instructions-close").addEventListener("click", () => {
-      document.getElementById("instructions-modal").classList.remove("open");
-    });
-    document.getElementById("instructions-modal").addEventListener("click", (e) => {
-      if (e.target.id === "instructions-modal") e.currentTarget.classList.remove("open");
-    });
-
-    const goldBtn = document.getElementById("gold-btn");
-    const budgetPopup = document.getElementById("budget-popup");
-    goldBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const rect = goldBtn.getBoundingClientRect();
-      budgetPopup.style.top = Math.min(window.innerHeight - 120, rect.bottom + 8) + "px";
-      budgetPopup.style.right = Math.max(12, window.innerWidth - rect.right) + "px";
-      budgetPopup.style.left = "auto";
-      budgetPopup.classList.add("open");
-    });
-    document.getElementById("budget-close").addEventListener("click", () => budgetPopup.classList.remove("open"));
-    document.addEventListener("click", (e) => {
-      if (!budgetPopup.contains(e.target) && e.target !== goldBtn && !goldBtn.contains(e.target)) {
-        budgetPopup.classList.remove("open");
+    // Tap empty game canvas to jump (mobile/tablet only)
+    document.addEventListener("pointerdown", (e) => {
+      if (!isTouchUi()) return;
+      if (isTyping(e.target)) return;
+      if (e.target.closest(".touch-controls, .top-btn, .pill-btn, .panel, .overlay, .team-ready-center, .mobile-notice, button, a, input, textarea")) return;
+      const canvas = document.getElementById("game-canvas");
+      if (!canvas) return;
+      if (e.target === canvas || canvas.contains(e.target)) {
+        touchKeys[" "] = true;
+        setTimeout(() => { touchKeys[" "] = false; }, 120);
       }
-    });
-    document.addEventListener("keydown", (e) => {
-      if (S.isTyping(e.target)) return;
-      if (!document.getElementById("form-draft").classList.contains("open")) return;
-      if (e.key === "ArrowLeft") shiftObject(-1);
-      if (e.key === "ArrowRight") shiftObject(1);
-    });
+    }, { passive: true });
+  }
 
-    S.wireChrome();
-    S.setBanner("");
-    S.setSceneHint("Draft your wish object");
-    S.updateProgress();
-  })();
-  </script>
-</body>
-</html>
+  function wireChrome() {
+    enforceStageOrder();
+    wireMobileNotice();
+    wireBgMusic();
+    wireProgress();
+    wireGlobalReview();
+    wireTouchControls();
+    // Retry any queued applications whenever a stage loads / reloads
+    flushPendingSubmits().then((r) => {
+      if (r && r.sent) console.log("Flushed " + r.sent + " queued application(s) to Sheets");
+    }).catch(() => {});
+    wireSheetsRetryLoop();
+
+    const restart = document.getElementById("restart-btn");
+    if (restart) {
+      restart.addEventListener("click", () => {
+        clearState();
+        try { sessionStorage.removeItem(MUSIC_STARTED_KEY); } catch (e) {}
+        window.location.href = stageHref("stage-1-road.html");
+      });
+    }
+    const back = document.getElementById("back-btn");
+    if (back) {
+      const file = currentStageFile();
+      const idx = STAGE_PAGES.indexOf(file);
+      // Always go only one stage back — never clears save data
+      if (idx <= 0) {
+        back.hidden = true;
+      } else {
+        back.hidden = false;
+        back.addEventListener("click", (e) => {
+          e.preventDefault();
+          window.location.href = stageHref(STAGE_PAGES[idx - 1]);
+        });
+      }
+    }
+    const logo = document.querySelector(".header-logo");
+    if (logo) {
+      logo.addEventListener("error", () => {
+        logo.replaceWith(
+          Object.assign(document.createElement("div"), {
+            className: "top-btn",
+            textContent: "hosq",
+            style: "pointer-events:none"
+          })
+        );
+      });
+    }
+    const openedAsFullscreen = new URLSearchParams(window.location.search).has("fullscreen");
+    const fullscreenBtn = document.getElementById("fullscreen-btn");
+    if (!fullscreenBtn) return;
+    function isFullscreen() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+    function updateFullscreenButtonText() {
+      if (isMobileViewport()) {
+        fullscreenBtn.textContent = isFullscreen() || openedAsFullscreen ? "exit" : "full";
+      } else {
+        fullscreenBtn.textContent = isFullscreen() ? "exit full screen" : "full screen";
+      }
+    }
+    function toggleFullscreen() {
+      if (openedAsFullscreen) {
+        window.close();
+        return;
+      }
+      if (isFullscreen()) {
+        if (document.exitFullscreen) document.exitFullscreen();
+        return;
+      }
+      const docElm = document.documentElement;
+      if (docElm.requestFullscreen) {
+        docElm
+          .requestFullscreen()
+          .then(updateFullscreenButtonText)
+          .catch(() => {
+            const url = new URL(window.location.href);
+            url.searchParams.set("fullscreen", "1");
+            window.open(url.toString(), "_blank");
+          });
+      }
+    }
+    updateFullscreenButtonText();
+    fullscreenBtn.addEventListener("click", toggleFullscreen);
+    document.addEventListener("fullscreenchange", updateFullscreenButtonText);
+  }
+
+  function isTyping(el) {
+    if (!el) return false;
+    const tag = (el.tagName || "").toLowerCase();
+    return tag === "input" || tag === "textarea" || tag === "select" || el.isContentEditable;
+  }
+
+  /** Reads live tokens from design.css — change --page-bg / --page-text / --accent there */
+  function theme() {
+    const s = getComputedStyle(document.documentElement);
+    const read = (name, fallback) => (s.getPropertyValue(name) || "").trim() || fallback;
+    return {
+      bg: read("--page-bg", "#18152F"),
+      text: read("--page-text", "#F3F7EA"),
+      accent: read("--accent", "#D05E48"),
+      field: read("--field-bg", "#9C98BC"),
+      muted: read("--field-bg", "#9C98BC"),
+      success: read("--success", "#37A279"),
+      blue: read("--blue", "#A7C1DA"),
+      lavender: read("--lavender", "#9C98BC"),
+      honey: read("--honey", "#E5BFCE"),
+      gold: read("--gold", "#DCCD70"),
+      ink: read("--page-bg", "#18152F")
+    };
+  }
+
+  const api = {
+    STORAGE_KEY,
+    SHEETS_WEBAPP_URL,
+    LOOKS,
+    HATS,
+    defaultState,
+    loadState,
+    saveState,
+    clearState,
+    CHAR_COUNT,
+    WIZARD_SPEECH,
+    WIZARD_INSTRUCTIONS,
+    wireMobileNotice,
+    isMobileViewport,
+    isTouchUi,
+    escapeText,
+    toast,
+    openOverlay,
+    closeOverlays,
+    showError,
+    setBanner,
+    setSceneHint,
+    startBgMusic,
+    startIntroMusic,
+    updateHud,
+    syncInputs,
+    bindInputs,
+    syncStateFromDom,
+    buildChips,
+    buildChoices,
+    renderTeamPreview,
+    drawPixelCharacter,
+    wireChrome,
+    openGlobalReview,
+    closeGlobalReview,
+    updateProgress,
+    isTyping,
+    theme,
+    teamColors,
+    submitApplicationPayload,
+    flushPendingSubmits,
+    enqueueSubmit,
+    currentStageFile,
+    stageHref,
+    touchKeys,
+    STAGE_PAGES
+  };
+  Object.defineProperty(api, "TEAM_COLORS", {
+    enumerable: true,
+    get() { return teamColors(); }
+  });
+  global.TanitsShared = api;
+})(window);
