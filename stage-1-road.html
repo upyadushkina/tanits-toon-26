@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stage 1 · Road to Jrvezh · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=28">
+  <link rel="stylesheet" href="design.css?v=29">
   <style>
     .char-picker {
       display: flex;
@@ -198,7 +198,7 @@ Space to jump.</div>
     <button class="pill-btn primary attention" id="team-ready-btn" type="button">team ready</button>
   </div>
 
-  <script src="shared.js?v=28"></script>
+  <script src="shared.js?v=29"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -682,8 +682,10 @@ Space to jump.</div>
           );
         }
         if (game.mode === "paused") {
-          // One tree behind the team panel (2× size)
-          const treeX = Math.min(W * 0.62, 420);
+          // Tree + lead centered so the left/bottom team form never covers them
+          const treeX = W * 0.5;
+          const leadX = treeX - Math.min(96, W * 0.14);
+          const gap = Math.min(72, W * 0.1);
           const bob = Math.sin(game.anim * 3) * 3;
           const treeSize = 192;
           ctx.save();
@@ -699,11 +701,12 @@ Space to jump.</div>
           ctx.textBaseline = "alphabetic";
           syncTeammates();
           const h = charH();
-          const lead = drawCharOnGround(charImgs[state.characterId - 1], 160, game.groundY, h, 0);
-          if (lead) drawNameTag(state.leadName || "You", 160, lead.y);
-          game.teammates.forEach((tm) => {
-            const drawn = drawCharOnGround(charImgs[tm.characterId - 1], 160 - tm.offset, game.groundY, h, 0);
-            if (drawn) drawNameTag(tm.name, 160 - tm.offset, drawn.y);
+          const lead = drawCharOnGround(charImgs[state.characterId - 1], leadX, game.groundY, h, 0);
+          if (lead) drawNameTag(state.leadName || "You", leadX, lead.y);
+          game.teammates.forEach((tm, i) => {
+            const x = leadX - (i + 1) * gap;
+            const drawn = drawCharOnGround(charImgs[tm.characterId - 1], x, game.groundY, h, 0);
+            if (drawn) drawNameTag(tm.name, x, drawn.y);
           });
         }
       } else {
