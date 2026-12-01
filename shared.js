@@ -24,7 +24,6 @@
       leadTelegram: "",
       leadEmail: "",
       leadLinks: "",
-      leadLocation: "",
       look: "girl",
       hat: "party",
       characterId: 1,
@@ -537,8 +536,9 @@
     " ": false
   };
 
-  // Space-free filename avoids flaky hosting / encoding issues
-  const INTRO_MUSIC_SRC = "assets/Beginning-Music.mp3";
+  // Prefer the original filename; keep hyphenated copy as fallback
+  const INTRO_MUSIC_SRC = "assets/Beginning Music.mp3";
+  const INTRO_MUSIC_FALLBACK = "assets/Beginning-Music.mp3";
   const MUSIC_SRC = "assets/BG-music.mp3";
   const MUSIC_MUTE_KEY = STORAGE_KEY + "-music-mute";
   const MUSIC_TIME_KEY = STORAGE_KEY + "-music-t";
@@ -557,8 +557,8 @@
       audio.volume = 0.45;
       document.body.appendChild(audio);
     }
-    if (audio.getAttribute("src") !== src) {
-      audio.setAttribute("src", src);
+    if (audio.getAttribute("data-src") !== src) {
+      audio.setAttribute("data-src", src);
       audio.src = src;
       try { audio.load(); } catch (e) {}
     }
@@ -566,7 +566,18 @@
   }
 
   function getIntroAudio() {
-    return makeLoopAudio("intro-music", INTRO_MUSIC_SRC);
+    const audio = makeLoopAudio("intro-music", INTRO_MUSIC_SRC);
+    if (!audio.dataset.fallbackBound) {
+      audio.dataset.fallbackBound = "1";
+      audio.addEventListener("error", () => {
+        if (audio.getAttribute("data-src") !== INTRO_MUSIC_FALLBACK) {
+          audio.setAttribute("data-src", INTRO_MUSIC_FALLBACK);
+          audio.src = INTRO_MUSIC_FALLBACK;
+          try { audio.load(); } catch (e) {}
+        }
+      });
+    }
+    return audio;
   }
 
   function getBgAudio() {
@@ -577,8 +588,13 @@
     try { return sessionStorage.getItem(MUSIC_STARTED_KEY) === "1"; } catch (e) { return false; }
   }
 
+  /** Default ON — only muted when explicitly stored as "1" */
   function musicMuted() {
-    return localStorage.getItem(MUSIC_MUTE_KEY) === "1";
+    try {
+      return localStorage.getItem(MUSIC_MUTE_KEY) === "1";
+    } catch (e) {
+      return false;
+    }
   }
 
   function tryPlayAudio(audio) {
@@ -639,14 +655,14 @@
     tryPlayAudio(bg);
   }
 
-  /** Main loop music — called on Let's go (team tree stage) */
+  /** Main loop music — called on LET'S GO */
   function startBgMusic() {
     try { sessionStorage.setItem(MUSIC_STARTED_KEY, "1"); } catch (e) {}
     unlockAudioFromGesture();
     tryPlayBgMusic();
   }
 
-  /** Intro loop — welcome / character select, before Let's go */
+  /** Beginning Music — welcome / character select, until LET'S GO */
   function startIntroMusic() {
     if (musicStarted()) return;
     unlockAudioFromGesture();
@@ -656,6 +672,10 @@
   function wireBgMusic() {
     const intro = getIntroAudio();
     const audio = getBgAudio();
+    // Ensure default is unmuted
+    if (localStorage.getItem(MUSIC_MUTE_KEY) == null) {
+      try { localStorage.setItem(MUSIC_MUTE_KEY, "0"); } catch (e) {}
+    }
     const muted = musicMuted();
     intro.muted = muted;
     audio.muted = muted;
@@ -807,7 +827,6 @@
     { key: "leadTelegram", label: "Telegram", type: "text" },
     { key: "leadEmail", label: "Email", type: "text" },
     { key: "leadLinks", label: "Portfolio / Instagram", type: "text" },
-    { key: "leadLocation", label: "Where are you currently based?", type: "text" },
     { key: "wishName", label: "Wish title", type: "text" },
     { key: "wishMeaning", label: "Wish meaning / Big Idea", type: "textarea" },
     { key: "developmentStage", label: "Development stage", type: "text" },
@@ -975,6 +994,25 @@
       const key = el.getAttribute("data-review-bind");
       state[key] = el.value;
     });
+    const requiredKeys = [
+      ["leadName", "Enter your name."],
+      ["leadPhone", "Enter your phone number."],
+      ["leadTelegram", "Enter your Telegram."],
+      ["leadEmail", "Enter your email."],
+      ["leadLinks", "Add Portfolio / Instagram link."],
+      ["wishName", "Enter a wish title."],
+      ["wishMeaning", "Describe the idea behind your wish."],
+      ["developmentStage", "Choose how developed your idea is."],
+      ["roomConcept", "Describe what will happen."]
+    ];
+    for (let i = 0; i < requiredKeys.length; i++) {
+      const key = requiredKeys[i][0];
+      const msg = requiredKeys[i][1];
+      if (!escapeText(state[key])) {
+        showError(overlay, msg);
+        return;
+      }
+    }
     if (!reviewDraftMembers.length) {
       showError(overlay, "Add at least one teammate (besides you).");
       return;
@@ -1153,9 +1191,7 @@
     function updateFullscreenButtonText() {
       const on = isFullscreen() || openedAsFullscreen;
       fullscreenBtn.classList.toggle("is-exit", on);
-      fullscreenBtn.innerHTML = on
-        ? '<span class="icon-glyph icon-fs-exit" aria-hidden="true"></span>'
-        : '<span class="icon-glyph icon-fs-enter" aria-hidden="true"></span>';
+      fullscreenBtn.textContent = "⛶";
       fullscreenBtn.setAttribute("aria-label", on ? "Exit full screen" : "Enter full screen");
       fullscreenBtn.setAttribute("title", on ? "Exit full screen" : "Full screen");
     }
