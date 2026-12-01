@@ -20,9 +20,11 @@
   function defaultState() {
     return {
       leadName: "",
+      leadPhone: "",
       leadTelegram: "",
       leadEmail: "",
       leadLinks: "",
+      leadLocation: "",
       look: "girl",
       hat: "party",
       characterId: 1,
@@ -310,10 +312,15 @@
       btn.textContent = item.title;
       if (item.color) btn.style.boxShadow = "inset 0 0 0 2px " + item.color;
       btn.addEventListener("click", () => {
-        state[stateKey] = item.id;
+        if (state[stateKey] === item.id) {
+          state[stateKey] = "";
+          btn.classList.remove("active");
+        } else {
+          state[stateKey] = item.id;
+          root.querySelectorAll(".chip-btn").forEach((c) => c.classList.remove("active"));
+          btn.classList.add("active");
+        }
         saveState(state);
-        root.querySelectorAll(".chip-btn").forEach((c) => c.classList.remove("active"));
-        btn.classList.add("active");
         if (onPick) onPick();
       });
       root.appendChild(btn);
@@ -330,10 +337,15 @@
       btn.className = "choice-card" + (state[stateKey] === item.id ? " active" : "");
       btn.innerHTML = "<strong>" + item.title + "</strong><span>" + item.detail + "</span>";
       btn.addEventListener("click", () => {
-        state[stateKey] = item.id;
+        if (state[stateKey] === item.id) {
+          state[stateKey] = "";
+          btn.classList.remove("active");
+        } else {
+          state[stateKey] = item.id;
+          root.querySelectorAll(".choice-card").forEach((c) => c.classList.remove("active"));
+          btn.classList.add("active");
+        }
         saveState(state);
-        root.querySelectorAll(".choice-card").forEach((c) => c.classList.remove("active"));
-        btn.classList.add("active");
       });
       root.appendChild(btn);
     });
@@ -681,17 +693,23 @@
       const btn = document.createElement("button");
       btn.id = "music-btn";
       btn.type = "button";
-      btn.className = "top-btn";
-      const musicLabel = (off) => (isMobileViewport() ? (off ? "♪ off" : "♪") : (off ? "music off" : "music on"));
-      btn.textContent = musicLabel(muted);
-      btn.setAttribute("aria-pressed", muted ? "false" : "true");
+      btn.className = "top-btn top-btn-icon";
+      function paintMusic(off) {
+        btn.classList.toggle("is-muted", !!off);
+        btn.innerHTML = off
+          ? '<span class="icon-glyph icon-music-off" aria-hidden="true">♪</span>'
+          : '<span class="icon-glyph icon-music-on" aria-hidden="true">♪</span>';
+        btn.setAttribute("aria-label", off ? "Unmute music" : "Mute music");
+        btn.setAttribute("title", off ? "Music off" : "Music on");
+        btn.setAttribute("aria-pressed", off ? "false" : "true");
+      }
+      paintMusic(muted);
       btn.addEventListener("click", () => {
         const nowMuted = !musicMuted();
         localStorage.setItem(MUSIC_MUTE_KEY, nowMuted ? "1" : "0");
         intro.muted = nowMuted;
         audio.muted = nowMuted;
-        btn.textContent = musicLabel(nowMuted);
-        btn.setAttribute("aria-pressed", nowMuted ? "false" : "true");
+        paintMusic(nowMuted);
         if (nowMuted) {
           intro.pause();
           audio.pause();
@@ -781,16 +799,19 @@
     }
   }
 
+  const ORDINARY_FORM_URL = "https://form.typeform.com/to/v79azWpn";
+
   const REVIEW_FIELDS = [
     { key: "leadName", label: "Name", type: "text" },
+    { key: "leadPhone", label: "Phone number", type: "text" },
     { key: "leadTelegram", label: "Telegram", type: "text" },
     { key: "leadEmail", label: "Email", type: "text" },
     { key: "leadLinks", label: "Portfolio / Instagram", type: "text" },
+    { key: "leadLocation", label: "Where are you currently based?", type: "text" },
     { key: "wishName", label: "Wish title", type: "text" },
     { key: "wishMeaning", label: "Wish meaning / Big Idea", type: "textarea" },
     { key: "developmentStage", label: "Development stage", type: "text" },
-    { key: "roomConcept", label: "Atmosphere / guest path", type: "textarea" },
-    { key: "ritualDescription", label: "Ritual / interaction", type: "textarea" },
+    { key: "roomConcept", label: "What will happen?", type: "textarea" },
     { key: "wishPrompt", label: "Custom object description", type: "textarea" },
     { key: "extraNotes", label: "Anything else (optional)", type: "textarea" }
   ];
@@ -1084,6 +1105,16 @@
         try { sessionStorage.removeItem(MUSIC_STARTED_KEY); } catch (e) {}
         window.location.href = stageHref("stage-1-road.html");
       });
+      if (!document.getElementById("ordinary-form-btn")) {
+        const formLink = document.createElement("a");
+        formLink.id = "ordinary-form-btn";
+        formLink.className = "top-btn";
+        formLink.href = ORDINARY_FORM_URL;
+        formLink.target = "_blank";
+        formLink.rel = "noopener noreferrer";
+        formLink.textContent = "ordinary form";
+        restart.insertAdjacentElement("afterend", formLink);
+      }
     }
     const back = document.getElementById("back-btn");
     if (back) {
@@ -1115,15 +1146,18 @@
     const openedAsFullscreen = new URLSearchParams(window.location.search).has("fullscreen");
     const fullscreenBtn = document.getElementById("fullscreen-btn");
     if (!fullscreenBtn) return;
+    fullscreenBtn.classList.add("top-btn-icon");
     function isFullscreen() {
       return !!(document.fullscreenElement || document.webkitFullscreenElement);
     }
     function updateFullscreenButtonText() {
-      if (isMobileViewport()) {
-        fullscreenBtn.textContent = isFullscreen() || openedAsFullscreen ? "exit" : "full";
-      } else {
-        fullscreenBtn.textContent = isFullscreen() ? "exit full screen" : "full screen";
-      }
+      const on = isFullscreen() || openedAsFullscreen;
+      fullscreenBtn.classList.toggle("is-exit", on);
+      fullscreenBtn.innerHTML = on
+        ? '<span class="icon-glyph icon-fs-exit" aria-hidden="true"></span>'
+        : '<span class="icon-glyph icon-fs-enter" aria-hidden="true"></span>';
+      fullscreenBtn.setAttribute("aria-label", on ? "Exit full screen" : "Enter full screen");
+      fullscreenBtn.setAttribute("title", on ? "Exit full screen" : "Full screen");
     }
     function toggleFullscreen() {
       if (openedAsFullscreen) {
