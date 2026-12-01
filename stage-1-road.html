@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Stage 1 · Road to Jrvezh · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css?v=31">
+  <title>Tanits Toon '26 Open-call</title>
+  <link rel="stylesheet" href="design.css?v=32">
   <style>
     .char-picker {
       display: flex;
@@ -106,7 +106,7 @@
     <button id="restart-btn" class="top-btn" type="button">restart</button>
   </div>
   <div class="top-right-controls">
-    <button id="fullscreen-btn" class="top-btn" type="button">full screen</button>
+    <button id="fullscreen-btn" class="top-btn top-btn-icon" type="button" aria-label="Enter full screen" title="Full screen">⛶</button>
     <img class="header-logo" src="hosq_logo.png" alt="hosq">
   </div>
 
@@ -165,15 +165,14 @@
         <h2>Who are you?</h2>
         <div class="error" data-error></div>
         <div class="field-grid one">
-          <div class="field"><label for="lead-name">Name</label><input id="lead-name" data-bind="leadName" type="text" placeholder="Your name"></div>
-          <div class="field"><label for="lead-phone">Phone number</label><input id="lead-phone" data-bind="leadPhone" type="tel" placeholder="+374..."></div>
-          <div class="field"><label for="lead-telegram">Telegram</label><input id="lead-telegram" data-bind="leadTelegram" type="text" placeholder="@ or link"></div>
-          <div class="field"><label for="lead-email">Email</label><input id="lead-email" data-bind="leadEmail" type="email" placeholder="you@email.com"></div>
-          <div class="field"><label for="lead-links">Portfolio / Instagram</label><input id="lead-links" data-bind="leadLinks" type="text" placeholder="link"></div>
-          <div class="field"><label for="lead-location">Where are you currently based?</label><input id="lead-location" data-bind="leadLocation" type="text" placeholder="City, country"></div>
+          <div class="field"><label for="lead-name">Name</label><input id="lead-name" data-bind="leadName" type="text" placeholder="Your name" required></div>
+          <div class="field"><label for="lead-phone">Phone number</label><input id="lead-phone" data-bind="leadPhone" type="tel" placeholder="+374..." required></div>
+          <div class="field"><label for="lead-telegram">Telegram</label><input id="lead-telegram" data-bind="leadTelegram" type="text" placeholder="@ or link" required></div>
+          <div class="field"><label for="lead-email">Email</label><input id="lead-email" data-bind="leadEmail" type="email" placeholder="you@email.com" required></div>
+          <div class="field"><label for="lead-links">Portfolio / Instagram</label><input id="lead-links" data-bind="leadLinks" type="text" placeholder="link" required></div>
         </div>
         <div class="actions">
-          <button class="pill-btn primary" id="lets-go-btn" type="button">Let's go</button>
+          <button class="pill-btn primary" id="lets-go-btn" type="button">LET'S GO</button>
         </div>
       </div>
     </div>
@@ -205,7 +204,7 @@ Space to jump.</div>
     <button class="pill-btn primary attention" id="team-ready-btn" type="button">team ready</button>
   </div>
 
-  <script src="shared.js?v=31"></script>
+  <script src="shared.js?v=32"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -768,9 +767,10 @@ Space to jump.</div>
       S.syncStateFromDom(state);
       const overlay = document.getElementById("overlay-character");
       if (!S.escapeText(state.leadName)) { S.showError(overlay, "Enter your name."); return; }
-      if (!S.escapeText(state.leadPhone) && !S.escapeText(state.leadTelegram) && !S.escapeText(state.leadEmail)) {
-        S.showError(overlay, "Add phone, Telegram, or email."); return;
-      }
+      if (!S.escapeText(state.leadPhone)) { S.showError(overlay, "Enter your phone number."); return; }
+      if (!S.escapeText(state.leadTelegram)) { S.showError(overlay, "Enter your Telegram."); return; }
+      if (!S.escapeText(state.leadEmail)) { S.showError(overlay, "Enter your email."); return; }
+      if (!S.escapeText(state.leadLinks)) { S.showError(overlay, "Add Portfolio / Instagram link."); return; }
       S.showError(overlay, "");
       S.saveState(state);
       game.player.characterId = state.characterId;
@@ -821,6 +821,7 @@ Space to jump.</div>
     S.syncInputs(state);
     S.renderTeamPreview(state, "team-preview", refreshTeamReadyUI);
     S.wireChrome();
+    S.startIntroMusic();
     refreshCharPreview();
     refreshTeamReadyUI();
     showControlsHint(false);
