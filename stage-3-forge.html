@@ -362,7 +362,7 @@ Your application was submitted to the hosq team. We will contact you around the 
     </div>
   </div>
 
-  <script src="shared.js?v=17"></script>
+  <script src="shared.js?v=20"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -886,12 +886,13 @@ Your application was submitted to the hosq team. We will contact you around the 
         wishImage: state.wishImage
       };
       await showEndScreen();
+      const status = document.getElementById("submit-status");
       const result = await S.submitApplicationPayload(payload);
-      if (!result.ok) {
-        console.warn("Queued for retry on next reload:", result.error);
-        if (!S.SHEETS_WEBAPP_URL) {
-          console.warn("Paste your Apps Script Web App URL into shared.js → SHEETS_WEBAPP_URL");
-        }
+      if (result.ok) {
+        status.textContent = "Congratulations, you've completed the game! 👍\nYour application was submitted to the hosq team. We will contact you around the 10th of December with the results.";
+      } else {
+        status.textContent = "Congratulations, you've completed the game! 👍\nYour answers are saved on this device and will retry sending to the hosq team automatically (about every minute). Keep this tab open or reload later.";
+        console.warn("Queued for retry:", result.error);
       }
     }
 
