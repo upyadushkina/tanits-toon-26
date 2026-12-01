@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stage 2 · Design Your Room · Tanits Toon 2026</title>
-  <link rel="stylesheet" href="design.css">
+  <link rel="stylesheet" href="design.css?v=23">
   <style>
     body.game-page { background: var(--page-bg); }
 
@@ -452,7 +452,7 @@
     </div>
   </div>
 
-  <script src="shared.js?v=17"></script>
+  <script src="shared.js?v=22"></script>
   <script>
   (() => {
     const S = window.TanitsShared;
@@ -1063,13 +1063,16 @@
       game.anim += dt;
       game.magicPulse += dt;
 
+      function keyOn(k) {
+        return !!(game.keys[k] || (S.touchKeys && S.touchKeys[k]));
+      }
       const canWalk = game.phase === "intro" || game.phase === "play" || game.phase === "guests";
       if (canWalk && game.zoom >= 0.85) {
         let mx = 0, mz = 0;
-        if (game.keys.ArrowLeft || game.keys.a || game.keys.A) mx -= 1;
-        if (game.keys.ArrowRight || game.keys.d || game.keys.D) mx += 1;
-        if (game.keys.ArrowUp || game.keys.w || game.keys.W) mz += 1;
-        if (game.keys.ArrowDown || game.keys.s || game.keys.S) mz -= 1;
+        if (keyOn("ArrowLeft") || keyOn("a") || keyOn("A")) mx -= 1;
+        if (keyOn("ArrowRight") || keyOn("d") || keyOn("D")) mx += 1;
+        if (keyOn("ArrowUp") || keyOn("w") || keyOn("W")) mz += 1;
+        if (keyOn("ArrowDown") || keyOn("s") || keyOn("S")) mz -= 1;
         if (mx || mz) {
           const len = Math.hypot(mx, mz) || 1;
           game.player.x += (mx / len) * 0.55 * dt;
@@ -1078,7 +1081,7 @@
           game.player.z = Math.max(0.05, Math.min(0.9, game.player.z));
           game.player.walk += dt * 10;
         }
-        if ((game.keys[" "] || game.keys.Space) && game.player.grounded) {
+        if ((keyOn(" ") || keyOn("Space")) && game.player.grounded) {
           game.player.vy = 2.4;
           game.player.grounded = false;
         }
@@ -1422,7 +1425,7 @@
       document.getElementById("forge-btn").classList.remove("attention");
       state.stage2Done = true;
       S.saveState(state);
-      window.location.href = "stage-3-forge.html";
+      window.location.href = S.stageHref("stage-3-forge.html");
     });
 
     canvas.addEventListener("wheel", (e) => {
