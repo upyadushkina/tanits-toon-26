@@ -781,116 +781,223 @@
     }
   }
 
-  function wireGlobalReview() {
-    const right = document.querySelector(".top-right-controls");
-    if (!right || document.getElementById("review-app-btn")) return;
+  const REVIEW_FIELDS = [
+    { key: "leadName", label: "Name", type: "text" },
+    { key: "leadTelegram", label: "Telegram", type: "text" },
+    { key: "leadEmail", label: "Email", type: "text" },
+    { key: "leadLinks", label: "Portfolio / Instagram", type: "text" },
+    { key: "wishName", label: "Wish title", type: "text" },
+    { key: "wishMeaning", label: "Wish meaning / Big Idea", type: "textarea" },
+    { key: "developmentStage", label: "Development stage", type: "text" },
+    { key: "roomConcept", label: "Atmosphere / guest path", type: "textarea" },
+    { key: "ritualDescription", label: "Ritual / interaction", type: "textarea" },
+    { key: "wishPrompt", label: "Custom object description", type: "textarea" },
+    { key: "extraNotes", label: "Anything else (optional)", type: "textarea" }
+  ];
 
-    if (!document.getElementById("overlay-global-review")) {
-      const overlay = document.createElement("div");
-      overlay.className = "overlay";
-      overlay.id = "overlay-global-review";
-      overlay.innerHTML =
-        '<div class="panel review-edit-panel">' +
-          '<button class="panel-close" type="button" id="global-review-close" aria-label="Close">×</button>' +
-          '<div class="eyebrow">Application</div>' +
-          '<h2>Review my application</h2>' +
-          '<p class="copy">Edit any answers below, then save.</p>' +
-          '<div id="global-review-fields" class="review-edit-fields"></div>' +
-          '<div class="actions" style="justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap">' +
-            '<button class="pill-btn" type="button" id="global-review-cancel">Close</button>' +
-            '<button class="pill-btn primary" type="button" id="global-review-save">Save changes</button>' +
-          "</div>" +
-        "</div>";
-      document.body.appendChild(overlay);
+  let reviewDraftMembers = [];
+
+  function ensureGlobalReviewOverlay() {
+    if (document.getElementById("overlay-global-review")) return;
+    const overlay = document.createElement("div");
+    overlay.className = "overlay";
+    overlay.id = "overlay-global-review";
+    overlay.innerHTML =
+      '<div class="panel review-edit-panel">' +
+        '<button class="panel-close" type="button" id="global-review-close" aria-label="Close">×</button>' +
+        '<div class="eyebrow">Application</div>' +
+        '<h2>Review my application</h2>' +
+        '<p class="copy">Edit any answers below, then save. Keep at least one teammate (besides you).</p>' +
+        '<div id="global-review-fields" class="review-edit-fields"></div>' +
+        '<div class="error" id="global-review-error" data-error></div>' +
+        '<div class="actions" style="justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap">' +
+          '<button class="pill-btn" type="button" id="global-review-cancel">Close</button>' +
+          '<button class="pill-btn primary" type="button" id="global-review-save">Save changes</button>' +
+        "</div>" +
+      "</div>";
+    document.body.appendChild(overlay);
+  }
+
+  function renderReviewTeamEditor(root) {
+    let wrap = document.getElementById("review-team-edit");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "review-team-edit";
+      wrap.className = "field";
+      root.appendChild(wrap);
     }
+    wrap.innerHTML = "";
+    const lab = document.createElement("label");
+    lab.textContent = "Teammates";
+    wrap.appendChild(lab);
+    const note = document.createElement("p");
+    note.className = "copy";
+    note.textContent = "Add or remove teammates. At least one teammate is required (besides you).";
+    wrap.appendChild(note);
 
-    const fields = [
-      { key: "leadName", label: "Name", type: "text" },
-      { key: "leadTelegram", label: "Telegram", type: "text" },
-      { key: "leadEmail", label: "Email", type: "text" },
-      { key: "leadLinks", label: "Portfolio / Instagram", type: "text" },
-      { key: "wishName", label: "Wish title", type: "text" },
-      { key: "wishMeaning", label: "Wish meaning / Big Idea", type: "textarea" },
-      { key: "developmentStage", label: "Development stage", type: "text" },
-      { key: "roomConcept", label: "Atmosphere / guest path", type: "textarea" },
-      { key: "ritualDescription", label: "Ritual / interaction", type: "textarea" },
-      { key: "wishPrompt", label: "Custom object description", type: "textarea" },
-      { key: "extraNotes", label: "Anything else (optional)", type: "textarea" }
-    ];
+    const list = document.createElement("div");
+    list.className = "team-chips";
+    list.id = "review-team-chips";
+    const state = loadState();
+    const lead = document.createElement("div");
+    lead.className = "team-chip";
+    lead.innerHTML =
+      '<span class="team-dot" style="background:' + teamColors()[0] + '"></span>' +
+      '<span class="team-chip-name">' + escapeText(state.leadName || "You") + " (you)</span>";
+    list.appendChild(lead);
 
-    function openGlobalReview() {
-      const state = loadState();
-      const root = document.getElementById("global-review-fields");
-      root.innerHTML = "";
-      fields.forEach((f) => {
-        const wrap = document.createElement("div");
-        wrap.className = "field";
-        const lab = document.createElement("label");
-        lab.textContent = f.label;
-        lab.setAttribute("for", "review-" + f.key);
-        let input;
-        if (f.type === "textarea") {
-          input = document.createElement("textarea");
-          input.rows = 4;
-        } else {
-          input = document.createElement("input");
-          input.type = "text";
+    reviewDraftMembers.forEach((m, i) => {
+      const chip = document.createElement("div");
+      chip.className = "team-chip";
+      const dot = document.createElement("span");
+      dot.className = "team-dot";
+      dot.style.background = teamColors()[(i + 1) % teamColors().length];
+      const name = document.createElement("span");
+      name.className = "team-chip-name";
+      name.textContent = escapeText(m.name) + (m.telegram ? " · " + escapeText(m.telegram) : "");
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "team-chip-x";
+      del.setAttribute("aria-label", "Remove " + escapeText(m.name));
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        if (reviewDraftMembers.length <= 1) {
+          showError(document.getElementById("overlay-global-review"), "Keep at least one teammate.");
+          return;
         }
-        input.id = "review-" + f.key;
-        input.dataset.reviewBind = f.key;
-        input.value = state[f.key] == null ? "" : String(state[f.key]);
-        wrap.appendChild(lab);
-        wrap.appendChild(input);
-        root.appendChild(wrap);
+        showError(document.getElementById("overlay-global-review"), "");
+        reviewDraftMembers.splice(i, 1);
+        renderReviewTeamEditor(root);
       });
-      // Team members summary (read-only list + note)
-      const team = document.createElement("div");
-      team.className = "field";
-      team.innerHTML = "<label>Teammates</label>";
-      const box = document.createElement("div");
-      box.className = "copy";
-      box.style.whiteSpace = "pre-wrap";
-      box.textContent = (state.members || []).map((m, i) =>
-        (i + 1) + ". " + (m.name || "—") + (m.telegram ? " (" + m.telegram + ")" : "")
-      ).join("\n") || "—";
-      team.appendChild(box);
-      root.appendChild(team);
-      document.getElementById("overlay-global-review").classList.add("open");
-    }
-
-    function closeGlobalReview() {
-      document.getElementById("overlay-global-review").classList.remove("open");
-    }
-
-    function saveGlobalReview() {
-      const state = loadState();
-      document.querySelectorAll("[data-review-bind]").forEach((el) => {
-        const key = el.getAttribute("data-review-bind");
-        state[key] = el.value;
-      });
-      saveState(state);
-      syncInputs(state);
-      updateProgress();
-      closeGlobalReview();
-      toast("Application updated");
-    }
-
-    const btn = document.createElement("button");
-    btn.id = "review-app-btn";
-    btn.type = "button";
-    btn.className = "top-btn";
-    btn.textContent = isMobileViewport() ? "review" : "review application";
-    btn.addEventListener("click", openGlobalReview);
-    const full = document.getElementById("fullscreen-btn");
-    if (full) right.insertBefore(btn, full);
-    else right.appendChild(btn);
-
-    document.getElementById("global-review-close").addEventListener("click", closeGlobalReview);
-    document.getElementById("global-review-cancel").addEventListener("click", closeGlobalReview);
-    document.getElementById("global-review-save").addEventListener("click", saveGlobalReview);
-    document.getElementById("overlay-global-review").addEventListener("click", (e) => {
-      if (e.target.id === "overlay-global-review") closeGlobalReview();
+      chip.appendChild(dot);
+      chip.appendChild(name);
+      chip.appendChild(del);
+      list.appendChild(chip);
     });
+    wrap.appendChild(list);
+
+    const addGrid = document.createElement("div");
+    addGrid.className = "field-grid one";
+    addGrid.style.marginTop = "10px";
+    addGrid.innerHTML =
+      '<div class="field"><label for="review-member-name">Teammate name</label>' +
+      '<input id="review-member-name" type="text" placeholder="Name"></div>' +
+      '<div class="field"><label for="review-member-telegram">Telegram</label>' +
+      '<input id="review-member-telegram" type="text" placeholder="@handle"></div>';
+    wrap.appendChild(addGrid);
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "pill-btn primary";
+    addBtn.id = "review-add-member-btn";
+    addBtn.textContent = "add member";
+    addBtn.style.marginTop = "8px";
+    addBtn.addEventListener("click", () => {
+      const nameEl = document.getElementById("review-member-name");
+      const tgEl = document.getElementById("review-member-telegram");
+      const name = escapeText(nameEl && nameEl.value);
+      const telegram = escapeText(tgEl && tgEl.value);
+      if (!name) {
+        showError(document.getElementById("overlay-global-review"), "Enter a teammate name.");
+        return;
+      }
+      showError(document.getElementById("overlay-global-review"), "");
+      reviewDraftMembers.push({ name, telegram });
+      renderReviewTeamEditor(root);
+    });
+    wrap.appendChild(addBtn);
+  }
+
+  function openGlobalReview() {
+    ensureGlobalReviewOverlay();
+    const state = loadState();
+    reviewDraftMembers = (state.members || []).map((m) => ({
+      name: m.name || "",
+      telegram: m.telegram || ""
+    }));
+    const root = document.getElementById("global-review-fields");
+    root.innerHTML = "";
+    showError(document.getElementById("overlay-global-review"), "");
+    REVIEW_FIELDS.forEach((f) => {
+      const wrap = document.createElement("div");
+      wrap.className = "field";
+      const lab = document.createElement("label");
+      lab.textContent = f.label;
+      lab.setAttribute("for", "review-" + f.key);
+      let input;
+      if (f.type === "textarea") {
+        input = document.createElement("textarea");
+        input.rows = 4;
+      } else {
+        input = document.createElement("input");
+        input.type = "text";
+      }
+      input.id = "review-" + f.key;
+      input.dataset.reviewBind = f.key;
+      input.value = state[f.key] == null ? "" : String(state[f.key]);
+      wrap.appendChild(lab);
+      wrap.appendChild(input);
+      root.appendChild(wrap);
+    });
+    renderReviewTeamEditor(root);
+    document.getElementById("overlay-global-review").classList.add("open");
+  }
+
+  function closeGlobalReview() {
+    const el = document.getElementById("overlay-global-review");
+    if (el) el.classList.remove("open");
+  }
+
+  function saveGlobalReview() {
+    const overlay = document.getElementById("overlay-global-review");
+    const state = loadState();
+    document.querySelectorAll("#global-review-fields [data-review-bind]").forEach((el) => {
+      const key = el.getAttribute("data-review-bind");
+      state[key] = el.value;
+    });
+    if (!reviewDraftMembers.length) {
+      showError(overlay, "Add at least one teammate (besides you).");
+      return;
+    }
+    state.members = reviewDraftMembers.map((m) => ({
+      name: escapeText(m.name),
+      telegram: escapeText(m.telegram)
+    }));
+    showError(overlay, "");
+    saveState(state);
+    syncInputs(state);
+    updateProgress();
+    closeGlobalReview();
+    toast("Application updated");
+  }
+
+  function wireGlobalReview() {
+    ensureGlobalReviewOverlay();
+    const right = document.querySelector(".top-right-controls");
+    if (right && !document.getElementById("review-app-btn")) {
+      const btn = document.createElement("button");
+      btn.id = "review-app-btn";
+      btn.type = "button";
+      btn.className = "top-btn";
+      btn.textContent = isMobileViewport() ? "review" : "review application";
+      btn.addEventListener("click", openGlobalReview);
+      const full = document.getElementById("fullscreen-btn");
+      if (full) right.insertBefore(btn, full);
+      else right.appendChild(btn);
+    }
+
+    const closeBtn = document.getElementById("global-review-close");
+    const cancelBtn = document.getElementById("global-review-cancel");
+    const saveBtn = document.getElementById("global-review-save");
+    const overlay = document.getElementById("overlay-global-review");
+    if (closeBtn && !closeBtn.dataset.wired) {
+      closeBtn.dataset.wired = "1";
+      closeBtn.addEventListener("click", closeGlobalReview);
+      cancelBtn.addEventListener("click", closeGlobalReview);
+      saveBtn.addEventListener("click", saveGlobalReview);
+      overlay.addEventListener("click", (e) => {
+        if (e.target.id === "overlay-global-review") closeGlobalReview();
+      });
+    }
   }
 
   function wireTouchControls() {
@@ -1102,6 +1209,8 @@
     renderTeamPreview,
     drawPixelCharacter,
     wireChrome,
+    openGlobalReview,
+    closeGlobalReview,
     updateProgress,
     isTyping,
     theme,
