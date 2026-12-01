@@ -100,12 +100,24 @@ body.design-page { overflow: auto; }
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: 18px;
-  z-index: 40;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 50;
   pointer-events: none;
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
+}
+/* Mobile + tablet only (class set from JS). Desktop stays keyboard/mouse. */
+body.touch-ui .touch-controls {
+  display: flex;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+}
+body.touch-ui:has(.overlay.open:not(.soft)) .touch-controls,
+body.touch-ui:has(.side-form.open) .touch-controls,
+body.touch-ui:has(.instructions-modal.open) .touch-controls,
+body.touch-ui:has(.mobile-notice.show) .touch-controls {
+  display: none !important;
 }
 .touch-dpad {
   display: flex;
@@ -603,31 +615,49 @@ a.pill-btn {
 .mobile-notice {
   position: fixed;
   left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%) translateY(20px);
-  z-index: 45;
-  width: min(420px, calc(100vw - 24px));
-  padding: 14px 16px;
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%) scale(0.96);
+  z-index: 160;
+  width: min(360px, calc(100vw - 32px));
+  padding: 20px 18px;
   border-radius: 16px;
-  border: 1px solid var(--page-text);
-  background: var(--page-bg);
-  color: var(--page-text);
+  border: 2px solid #18152F;
+  background: #F3F7EA;
+  color: #18152F;
   display: none;
-  gap: 12px;
-  align-items: center;
+  flex-direction: column;
+  gap: 14px;
+  align-items: stretch;
+  text-align: center;
   opacity: 0;
+  pointer-events: auto;
   transition: opacity 180ms ease, transform 180ms ease;
+  box-sizing: border-box;
 }
 .mobile-notice.show {
   display: flex;
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  transform: translate(-50%, -50%) scale(1);
 }
 .mobile-notice p {
   margin: 0;
   font-size: var(--copy-size);
   line-height: 1.45;
   flex: 1 1 auto;
+  color: #18152F;
+}
+.mobile-notice .pill-btn {
+  align-self: center;
+  background: #18152F;
+  color: #F3F7EA;
+  border: 2px solid #18152F;
+}
+.mobile-notice .pill-btn:hover,
+.mobile-notice .pill-btn:focus-visible {
+  background: #D05E48;
+  border-color: #D05E48;
+  color: #F3F7EA;
 }
 
 .team-ready-center {
@@ -635,10 +665,14 @@ a.pill-btn {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  z-index: 45;
+  z-index: 120;
   display: none;
+  pointer-events: none;
 }
 .team-ready-center.show { display: block; }
+.team-ready-center .pill-btn {
+  pointer-events: auto;
+}
 .team-ready-center .pill-btn.attention {
   animation: attention-glow 1.1s ease-in-out infinite;
 }
@@ -1024,21 +1058,47 @@ a.pill-btn {
     --touch-stack: 132px;
   }
 
-  body.touch-play .touch-controls {
-    display: flex;
-    left: max(10px, env(safe-area-inset-left));
-    right: max(10px, env(safe-area-inset-right));
+  body.touch-ui .touch-controls {
     bottom: var(--chrome-bottom);
   }
 
-  /* Never let on-screen controls / tips block forms or overlays */
-  body:has(.overlay.open) .touch-controls,
-  body:has(.side-form.open) .touch-controls,
-  body:has(.instructions-modal.open) .touch-controls,
-  body:has(.overlay.open) .mobile-notice,
-  body:has(.side-form.open) .mobile-notice,
-  body:has(.instructions-modal.open) .mobile-notice {
-    display: none !important;
+  /* Canvas must not steal taps from solid overlays / notice */
+  body:has(.overlay.open:not(.soft)) #game-canvas,
+  body:has(.mobile-notice.show) #game-canvas {
+    pointer-events: none !important;
+  }
+
+  .pill-btn,
+  .top-btn,
+  .touch-btn,
+  .road-step,
+  .check-item,
+  .team-ready-center .pill-btn,
+  button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+
+  /* Team ready must sit above soft team panel, clear of chrome */
+  .team-ready-center {
+    top: calc(var(--chrome-top) + 96px);
+    bottom: auto;
+    transform: translateX(-50%);
+    z-index: 125;
+  }
+
+  .overlay.soft {
+    /* Leave headroom so team-ready stays visible above the form */
+    align-items: flex-end;
+    justify-content: center;
+    padding-top: calc(var(--chrome-top) + 150px);
+    padding-bottom: calc(var(--chrome-bottom) + var(--touch-stack) + 12px);
+  }
+  .overlay.soft .panel.side {
+    width: min(400px, calc(100vw - 24px));
+    max-height: calc(100dvh - var(--chrome-top) - var(--chrome-bottom) - var(--touch-stack) - 170px);
+    margin: 0 auto;
   }
 
   .top-left-controls,
@@ -1134,7 +1194,7 @@ a.pill-btn {
     font-size: 13px;
     padding: 8px 12px;
   }
-  body:not(.touch-play) .scene-hint {
+  body:not(.touch-ui) .scene-hint {
     bottom: calc(var(--chrome-bottom) + 18px);
   }
 
@@ -1144,7 +1204,7 @@ a.pill-btn {
     left: auto;
     width: 72px;
   }
-  body:not(.touch-play) .wizard-mini {
+  body:not(.touch-ui) .wizard-mini {
     bottom: calc(var(--chrome-bottom) + 16px);
   }
   .wizard-mini img { width: 40px; }
@@ -1161,11 +1221,11 @@ a.pill-btn {
     font-size: 13px;
   }
 
+  /* Notice stays centered (base styles) — do not pin to bottom on mobile */
   .mobile-notice {
-    bottom: calc(var(--chrome-bottom) + var(--touch-stack));
-  }
-  body:not(.touch-play) .mobile-notice {
-    bottom: calc(var(--chrome-bottom) + 16px);
+    left: 50%;
+    top: 50%;
+    bottom: auto;
   }
 
   .panel.side {
