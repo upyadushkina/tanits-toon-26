@@ -380,23 +380,35 @@
 
   function isMobileViewport() {
     try {
-      // Width-only: touchscreen desktops should keep desktop controls/labels
       return window.matchMedia("(max-width: 900px)").matches;
     } catch (e) {
       return window.innerWidth <= 900;
     }
   }
 
+  /** Phones + tablets: on-screen touch controls. Desktops keep keyboard/mouse only. */
+  function isTouchUi() {
+    try {
+      return window.matchMedia(
+        "(max-width: 900px), ((pointer: coarse) and (max-width: 1200px))"
+      ).matches;
+    } catch (e) {
+      return window.innerWidth <= 900;
+    }
+  }
+
   function wireMobileNotice() {
-    if (!isMobileViewport()) return;
+    if (!isTouchUi()) return;
     if (sessionStorage.getItem(STORAGE_KEY + "-mobile-note") === "1") return;
     let bar = document.getElementById("mobile-notice");
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "mobile-notice";
       bar.className = "mobile-notice";
+      bar.setAttribute("role", "dialog");
+      bar.setAttribute("aria-label", "Mobile notice");
       bar.innerHTML =
-        '<p>On phone: use the on-screen arrows and Jump, or tap the play area to jump. Rotate for more space if things feel tight.</p>' +
+        "<p>For the best experience, apply on a laptop or desktop. On phone and tablet you can still play with the on-screen controls.</p>" +
         '<button type="button" class="pill-btn" id="mobile-notice-ok">Got it</button>';
       document.body.appendChild(bar);
       bar.querySelector("#mobile-notice-ok").addEventListener("click", () => {
@@ -513,7 +525,8 @@
     " ": false
   };
 
-  const INTRO_MUSIC_SRC = "assets/Beginning%20Music.mp3";
+  // Space-free filename avoids flaky hosting / encoding issues
+  const INTRO_MUSIC_SRC = "assets/Beginning-Music.mp3";
   const MUSIC_SRC = "assets/BG-music.mp3";
   const MUSIC_MUTE_KEY = STORAGE_KEY + "-music-mute";
   const MUSIC_TIME_KEY = STORAGE_KEY + "-music-t";
@@ -524,14 +537,18 @@
     if (!audio) {
       audio = document.createElement("audio");
       audio.id = id;
-      audio.src = src;
       audio.loop = true;
       audio.preload = "auto";
+      audio.playsInline = true;
       audio.setAttribute("playsinline", "");
+      audio.setAttribute("webkit-playsinline", "");
       audio.volume = 0.45;
       document.body.appendChild(audio);
-    } else if (audio.getAttribute("src") !== src) {
+    }
+    if (audio.getAttribute("src") !== src) {
+      audio.setAttribute("src", src);
       audio.src = src;
+      try { audio.load(); } catch (e) {}
     }
     return audio;
   }
@@ -553,15 +570,36 @@
   }
 
   function tryPlayAudio(audio) {
-    if (!audio) return;
+    if (!audio) return Promise.resolve(false);
     if (musicMuted()) {
       audio.muted = true;
       audio.pause();
-      return;
+      return Promise.resolve(false);
     }
     audio.muted = false;
     const p = audio.play();
-    if (p && typeof p.catch === "function") p.catch(() => {});
+    if (p && typeof p.then === "function") {
+      return p.then(() => true).catch(() => false);
+    }
+    return Promise.resolve(true);
+  }
+
+  /** Call from real user gestures so browsers allow audio */
+  function unlockAudioFromGesture() {
+    const intro = getIntroAudio();
+    const bg = getBgAudio();
+    if (musicMuted()) {
+      intro.muted = true;
+      bg.muted = true;
+      return;
+    }
+    if (musicStarted()) {
+      intro.pause();
+      tryPlayAudio(bg);
+    } else {
+      bg.pause();
+      tryPlayAudio(intro);
+    }
   }
 
   function tryPlayIntroMusic() {
@@ -592,12 +630,14 @@
   /** Main loop music — called on Let's go (team tree stage) */
   function startBgMusic() {
     try { sessionStorage.setItem(MUSIC_STARTED_KEY, "1"); } catch (e) {}
+    unlockAudioFromGesture();
     tryPlayBgMusic();
   }
 
   /** Intro loop — welcome / character select, before Let's go */
   function startIntroMusic() {
     if (musicStarted()) return;
+    unlockAudioFromGesture();
     tryPlayIntroMusic();
   }
 
@@ -619,13 +659,19 @@
     window.addEventListener("beforeunload", saveTime);
     setInterval(saveTime, 2500);
 
+    // Unlock / resume on any real UI click (autoplay policies)
+    document.addEventListener("pointerdown", (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest("button, .pill-btn, .top-btn, a, .touch-btn")) unlockAudioFromGesture();
+    }, { passive: true });
+
     if (musicStarted()) {
       tryPlayBgMusic();
     } else {
-      // Beginning Music loops until Let's go; unlock on first gesture (autoplay policy)
       tryPlayIntroMusic();
-      const unlock = () => tryPlayIntroMusic();
-      ["pointerdown", "keydown", "touchstart"].forEach((ev) => {
+      const unlock = () => unlockAudioFromGesture();
+      ["pointerdown", "keydown", "touchstart", "click"].forEach((ev) => {
         window.addEventListener(ev, unlock, { once: true, passive: true });
       });
     }
@@ -848,13 +894,19 @@
   }
 
   function wireTouchControls() {
+    // Desktop: keyboard (arrows + Space) only — no on-screen pad
+    if (!isTouchUi()) {
+      document.body.classList.remove("touch-ui", "touch-play");
+      return;
+    }
     // Only stages with a playable canvas need on-screen controls
     if (!document.getElementById("game-canvas")) return;
     if (document.getElementById("touch-controls")) return;
-    document.body.classList.add("touch-play");
+    document.body.classList.add("touch-ui", "touch-play");
     const wrap = document.createElement("div");
     wrap.id = "touch-controls";
     wrap.className = "touch-controls";
+    wrap.setAttribute("aria-label", "Touch controls");
     wrap.innerHTML =
       '<div class="touch-dpad" aria-label="Move">' +
         '<button type="button" class="touch-btn" data-key="ArrowLeft" aria-label="Left">←</button>' +
@@ -875,8 +927,10 @@
       const key = btn.getAttribute("data-key");
       const down = (e) => {
         e.preventDefault();
+        e.stopPropagation();
         setKey(key, true);
         btn.classList.add("active");
+        try { btn.setPointerCapture(e.pointerId); } catch (err) {}
       };
       const up = (e) => {
         e.preventDefault();
@@ -886,16 +940,16 @@
       btn.addEventListener("pointerdown", down);
       btn.addEventListener("pointerup", up);
       btn.addEventListener("pointercancel", up);
-      btn.addEventListener("pointerleave", up);
+      btn.addEventListener("lostpointercapture", up);
     });
 
-    // Tap empty game canvas / background to jump (stage runners listen for space)
+    // Tap empty game canvas to jump (mobile/tablet only)
     document.addEventListener("pointerdown", (e) => {
+      if (!isTouchUi()) return;
       if (isTyping(e.target)) return;
-      if (e.target.closest(".touch-controls, .top-btn, .pill-btn, .panel, .overlay, button, a, input, textarea")) return;
+      if (e.target.closest(".touch-controls, .top-btn, .pill-btn, .panel, .overlay, .team-ready-center, .mobile-notice, button, a, input, textarea")) return;
       const canvas = document.getElementById("game-canvas");
       if (!canvas) return;
-      // Only treat taps on canvas / near playfield as jump
       if (e.target === canvas || canvas.contains(e.target)) {
         touchKeys[" "] = true;
         setTimeout(() => { touchKeys[" "] = false; }, 120);
@@ -1029,6 +1083,7 @@
     WIZARD_INSTRUCTIONS,
     wireMobileNotice,
     isMobileViewport,
+    isTouchUi,
     escapeText,
     toast,
     openOverlay,
